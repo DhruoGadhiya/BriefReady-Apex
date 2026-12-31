@@ -91,7 +91,10 @@ async def extract(text):
                 "schema": {"type": "array", "items": Candidate.model_json_schema()},
             },
         )
-        return json.loads(result.output_text or "")
+        payload = (result.output_text or "").strip()
+        if payload.startswith("```") and payload.endswith("```"):
+            payload = payload[3:-3].removeprefix("json").strip()
+        return json.loads(payload)
 
 
 @app.post("/api/analyse", response_model=Result)
@@ -137,6 +140,12 @@ async def analyse(request: Request):
             or getattr(exc, "status_code", None) == 429
         ):
             return problem("quota", "Gemini quota reached. Please try later.", 429)
+        if getattr(exc, "status_code", None) in (401, 403, 404):
+            return problem(
+                "provider_access",
+                "Check server credentials and model availability.",
+                502,
+            )
         return problem("internal", "Analysis service unavailable.", 500)
 
 

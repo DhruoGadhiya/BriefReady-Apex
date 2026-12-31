@@ -1,7 +1,7 @@
 import { anchor, finding, verified, type Review } from "./core";
 import type { Finding, Evidence } from "./schema";
 const vague =
-  /\b(modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly)\b/gi;
+  /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like instagram|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly)\b/gi;
 const maybe =
   /\b(maybe|might|would consider|later|optional|possibly|perhaps|eventually|could|ideally|tbd|tentative|unsure|undecided)\b/i;
 const negative =
@@ -15,6 +15,7 @@ const content =
 const accepting =
   /\b(done|acceptance|accepted|approved when|sign.off|complete when|passes? tests?|success criteria)\b/i;
 const topicPatterns: Record<string, RegExp> = {
+  budget: /\bbudget\b/i,
   payments: /\b(payments?|razorpay|stripe|paypal|checkout|pay online)\b/i,
   login: /\b(log[ -]?in|sign[ -]?in|authentication)\b/i,
   booking: /\b(bookings?|reservations?|appointments?)\b/i,
@@ -23,7 +24,7 @@ const topicPatterns: Record<string, RegExp> = {
   reminders: /\breminders?\b/i,
   deadline: /\b(asap|soon|urgent|quickly)\b/i,
   design:
-    /\b(modern|beautiful|stylish|professional|clean|nice|simple|user.friendly)\b/i,
+    /\b(premium|scalable|similar to [a-z]+|like instagram|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|user.friendly)\b/i,
 };
 export function topic(s: string) {
   return (
@@ -77,19 +78,22 @@ function category(s: string): Finding["category"] {
 }
 export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
   const s = e.quote,
-    neg = negative.test(s),
+    neg = negative.test(s) || /^(android|ios) only\b/i.test(s),
     condition = conditional.test(s) ? s : "";
   const uncertain =
     condition ||
     maybe.test(s) ||
     s.match(vague) ||
     s.includes("?") ||
-    (neg &&
-      /\b(and|but|except|however|idea|sure|decided|yet|only)\b|,/i.test(s));
+    (neg && /\b(and|but|except|however|idea|sure|decided|yet)\b|,/i.test(s));
   return finding(e, {
     status: uncertain ? "unclear" : "confirmed",
     polarity: neg ? "exclude" : "include",
     condition,
+    quantity:
+      /budget/i.test(s) && /\b\d+k\b/i.test(s)
+        ? String(Number(s.match(/\b(\d+)k\b/i)?.[1]) * 1000)
+        : "",
     category: category(s),
     decision_key: topic(s),
     actor: owner(s),
@@ -106,7 +110,8 @@ export function conflicts(rows: Finding[]) {
       (r) =>
         r !== f &&
         r.decision_key === f.decision_key &&
-        r.polarity !== f.polarity &&
+        (r.polarity !== f.polarity ||
+          (r.decision_key === "budget" && r.statement !== f.statement)) &&
         r.approval !== "rejected" &&
         f.approval !== "rejected",
     );
@@ -132,7 +137,7 @@ export function limited(text: string) {
     )
       continue;
     if (
-      !/\b(build|create|make|design|prepare|need|want|require[ds]?|launch|send|ship|plan|write|supply|provide|include|integrate|no|must|add|develop|deliver|website|app|project|portfolio|dashboard|poster|brand|logo|booking|login|sign in|payments?|budget|order|system|support|edit|paint|produce|translate|reminders?|presentation|illustrate|print|record|organise|organize|film|draft|complete|export|drafting|report|flyer|schedule|deadline|exclude|offer|show|allow|accept|approve|publish|sell|designs|campaign|page|prototype|photograph|compose|redesign)\b/i.test(
+      !/\b(android only|ios only|build|create|make|design|prepare|need|want|require[ds]?|launch|send|ship|plan|write|supply|provide|include|integrate|no|must|add|develop|deliver|website|app|project|portfolio|dashboard|poster|brand|logo|booking|login|sign in|payments?|budget|order|system|support|edit|paint|produce|translate|reminders?|presentation|illustrate|print|record|organise|organize|film|draft|complete|export|drafting|report|flyer|schedule|deadline|exclude|offer|show|allow|accept|approve|publish|sell|designs|campaign|page|prototype|photograph|compose|redesign)\b/i.test(
         s,
       ) &&
       !content.test(s) &&
@@ -183,6 +188,27 @@ export function limited(text: string) {
   return conflicts(items);
 }
 const gapData = {
+  budget: [
+    "Commercial",
+    "Project budget",
+    "What budget range and currency should we work with?",
+    1,
+    "Sets a limit for the estimate.",
+  ],
+  availability: [
+    "Features",
+    "Booking availability",
+    "Which days, hours and slot lengths are available?",
+    1,
+    "Defines which time slots customers can book.",
+  ],
+  provider: [
+    "Features",
+    "Payment provider",
+    "Which payment provider should we support?",
+    1,
+    "Determines integration work.",
+  ],
   booking_method: [
     "Features",
     "Booking approval",
@@ -254,6 +280,23 @@ export function gaps(rows: Finding[]) {
     !/(instant|automat|manual|approv|staff confirm)/i.test(body)
   )
     add("booking_method");
+  if (
+    topicPatterns.booking.test(body) &&
+    !/slots?|hours|availability|weekdays|weekends/i.test(body)
+  )
+    add("availability");
+  if (
+    /website|booking|dashboard|e-commerce|mobile app|platform/i.test(body) &&
+    !active.some(
+      (f) => f.category === "Commercial" || /budget|₹|[$€£]/i.test(f.statement),
+    )
+  )
+    add("budget");
+  if (
+    /payment gateway|accept payments/i.test(body) &&
+    !/stripe|razorpay|paypal/i.test(body)
+  )
+    add("provider");
   if (
     /\b(website|page|site|blog|content|copy|text|brochure|portfolio|landing)\b/i.test(
       body,

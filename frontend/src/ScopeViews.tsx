@@ -1,0 +1,396 @@
+import { useState } from "react";
+import type { Actions } from "./Outputs";
+import type { Finding } from "./schema";
+import { questions } from "./analysis";
+import {
+  live,
+  readiness,
+  related,
+  proposals,
+  resolve,
+  projectBrief,
+} from "./scope";
+import { verified } from "./core";
+
+type Props = Actions & {
+  name: string;
+  initial: Finding[];
+  original: string;
+  selected: string;
+};
+export function Inspector({
+  state,
+  selected,
+  change,
+  jump,
+}: Actions & { selected: string }) {
+  const row = live(state).find((f) => f.id === selected);
+  const q = questions(state).find((q) => q.rows.includes(row!));
+  const links = row ? related(state, row) : [];
+  return row ? (
+    <section className="inspector">
+      <b>
+        REQ-{row.id.slice(0, 8)} · {row.category}
+      </b>
+      <p>
+        {row.conflict_group
+          ? "Conflicting statements need a client decision."
+          : row.condition
+            ? "An unmet condition limits this requirement."
+            : row.status === "missing"
+              ? "No client wording settles this decision."
+              : row.status === "unclear"
+                ? "The wording leaves the scope or timing open."
+                : row.provenance === "builder"
+                  ? "Your proposal needs client evidence."
+                  : row.polarity === "exclude"
+                    ? "Explicitly excluded from scope."
+                    : "Direct statement in the supplied text."}
+      </p>
+      {row.quantity && row.category === "Commercial" && (
+        <p>
+          Amount · {row.quantity}{" "}
+          {/[₹$€£]|\b(INR|USD)\b/i.test(row.statement)
+            ? ""
+            : " · Currency unspecified"}
+        </p>
+      )}
+      {row.evidence.map((e) => (
+        <button
+          className="quote"
+          key={e.start}
+          onClick={() => jump(row.id, true)}
+        >
+          {e.quote}
+        </button>
+      ))}
+      <p>
+        {row.evidence_state} evidence · {row.approval}
+      </p>
+      {q && <p>{q.label}</p>}
+      {links.length > 0 && (
+        <details>
+          <summary>Related decisions ({links.length})</summary>
+          {links.map((f) => (
+            <button key={f.id} onClick={() => jump(f.id)}>
+              {f.statement}
+            </button>
+          ))}
+        </details>
+      )}
+      {verified(row) && row.approval === "pending" && (
+        <button
+          onClick={() =>
+            change(
+              {
+                ...state,
+                items: state.items.map((x) =>
+                  x === row ? { ...x, approval: "approved" } : x,
+                ),
+              },
+              "Approved",
+            )
+          }
+        >
+          Approve finding
+        </button>
+      )}
+    </section>
+  ) : null;
+}
+function save(body: string, file: string) {
+  const url = URL.createObjectURL(
+    new Blob([body], { type: "text/plain;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function Scope({
+  page,
+  state,
+  change,
+  copy,
+  jump,
+  original,
+  initial,
+  name,
+}: Props & { page: string }) {
+  const [reply, set] = useState(""),
+    [omit, skip] = useState<string[]>([]),
+    [all, expand] = useState(false);
+  const rows = live(state),
+    score = readiness(state),
+    qs = questions(state),
+    answers = proposals(state, reply);
+  const included = answers.filter((x) => !omit.includes(x.target.id));
+  const brief = projectBrief(name, state),
+    edited = state.edits.document;
+  const current = edited?.value ?? brief;
+  const [oldSource, ...before] = [original, ...initial.map((f) => f.statement)];
+  function edit(value?: string, keep = false) {
+    const edits = { ...state.edits };
+    if (value === undefined) delete edits.document;
+    else
+      edits.document = { value, base: keep ? brief : (edited?.base ?? brief) };
+    change({ ...state, edits }, "edit:document");
+  }
+  if (page === "Final Brief")
+    return (
+      <section className="sheet">
+        <h2>Final brief</h2>
+        <p>
+          Check all manual edits before sharing. Downloads contain restored
+          details.
+        </p>
+        {edited && edited.base !== brief && (
+          <div className="warn">
+            The underlying review changed.{" "}
+            <button onClick={() => edit(current, true)}>Keep my edit</button>{" "}
+            <button onClick={() => edit()}>Use new</button>
+            <details>
+              <summary>Review new version</summary>
+              <pre>{brief}</pre>
+            </details>
+          </div>
+        )}
+        <div className="row">
+          <button className="primary" onClick={() => copy(current)}>
+            Copy complete brief
+          </button>
+          <button onClick={() => save(current, "BriefReady.md")}>
+            Download Markdown
+          </button>
+          <button onClick={() => window.print()}>Print / PDF</button>
+          <button
+            onClick={() =>
+              save(
+                JSON.stringify(
+                  { name, brief: current, requirements: rows },
+                  null,
+                  2,
+                ),
+                "BriefReady.json",
+              )
+            }
+          >
+            Export JSON
+          </button>
+        </div>
+        <textarea
+          className="document"
+          aria-label="Final project brief"
+          value={current}
+          onChange={(e) => edit(e.target.value)}
+        />
+        <pre className="printOnly">{current}</pre>
+      </section>
+    );
+  if (page === "Clarifications")
+    return (
+      <section className="sheet">
+        <h2>Clarifications · {qs.length} open</h2>
+        <p>
+          Paste a reply to preview matched decisions. For other answers, open a
+          finding and attach a selected phrase.
+        </p>
+        <textarea
+          aria-label="Client clarification"
+          placeholder="Paste the client’s reply…"
+          value={reply}
+          onChange={(e) => {
+            set(e.target.value);
+            skip([]);
+          }}
+        />
+        {answers.map(({ target, e }) => (
+          <label key={target.id}>
+            <input
+              type="checkbox"
+              checked={!omit.includes(target.id)}
+              onChange={() =>
+                skip(
+                  omit.includes(target.id)
+                    ? omit.filter((x) => x !== target.id)
+                    : [...omit, target.id],
+                )
+              }
+            />{" "}
+            {target.statement} → {e.quote}
+          </label>
+        ))}
+        {reply && !answers.length && (
+          <p role="status">
+            No unambiguous match. Attach the reply to an individual finding for
+            review.
+          </p>
+        )}
+        <div className="row">
+          {!!included.length && (
+            <button
+              className="primary"
+              onClick={() => {
+                change(
+                  resolve(state, reply, included),
+                  "Clarifications approved",
+                );
+                set("");
+                skip([]);
+              }}
+            >
+              Approve {included.length} updates
+            </button>
+          )}
+          {!!qs.length && (
+            <button
+              onClick={() =>
+                copy(
+                  "Hi, could you clarify these points?\n\n" +
+                    qs
+                      .map(
+                        (q) =>
+                          "- " + (state.edits["q:" + q.key]?.value ?? q.label),
+                      )
+                      .join("\n") +
+                    "\n\nThank you!",
+                )
+              }
+            >
+              Copy questions for client
+            </button>
+          )}
+        </div>
+        {qs.slice(0, all ? undefined : 5).map((q) => {
+          const key = "q:" + q.key,
+            links = related(state, q.rows[0]);
+          return (
+            <div className="decision" key={key}>
+              <strong>
+                P{q.priority} · {q.why}
+              </strong>
+              <textarea
+                aria-label={"Question " + q.key}
+                rows={1}
+                value={state.edits[key]?.value ?? q.label}
+                onChange={(e) =>
+                  change(
+                    {
+                      ...state,
+                      edits: {
+                        ...state.edits,
+                        [key]: { base: q.label, value: e.target.value },
+                      },
+                    },
+                    "edit:" + key,
+                  )
+                }
+              />
+              <p>
+                {q.rows.length} open · {links.length} suggested links
+              </p>
+              {[...new Set([...q.rows, ...links])].map((r) => (
+                <button key={r.id} onClick={() => jump(r.id)}>
+                  {r.statement}
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        {qs.length > 5 && (
+          <button onClick={() => expand(!all)}>
+            {all ? "Show fewer" : "Show all questions"}
+          </button>
+        )}
+        <h3>Client replies</h3>
+        {rows
+          .filter((f) => f.provenance === "client_reply")
+          .map((f) => (
+            <button key={f.id} onClick={() => jump(f.id, true)}>
+              {f.statement}
+            </button>
+          ))}
+      </section>
+    );
+  return (
+    <section className="sheet">
+      <h2>Scope readiness · {score.score}%</h2>
+      <p>
+        Completeness heuristic, independent of approval. Each applicable group
+        earns its weight in proportion to verified decisions. Empty groups drop
+        out.
+      </p>
+      <h3>{score.blockers.length} critical blockers</h3>
+      {score.blockers.map((q) => (
+        <button key={q.key} onClick={() => jump(q.rows[0].id)}>
+          {q.label}
+        </button>
+      ))}
+      <p>
+        {rows.filter(verified).length} verified commitments ·{" "}
+        {rows.filter((f) => f.approval === "approved").length} approvals
+      </p>
+      {score.parts.map((g) => (
+        <div className="decision" key={g.name}>
+          <b>
+            {g.name} · weight {g.weight} · {g.items.length - g.open.length}/
+            {g.items.length} complete
+          </b>
+          <progress
+            aria-label={g.name}
+            value={g.items.length - g.open.length}
+            max={g.items.length}
+          />
+          {g.open.map((f) => (
+            <button key={f.id} onClick={() => jump(f.id)}>
+              Clarify {f.statement}
+            </button>
+          ))}
+        </div>
+      ))}
+      <h3>Exclusion register</h3>
+      {rows
+        .filter((f) => f.polarity === "exclude")
+        .map((f) => (
+          <button key={f.id} onClick={() => jump(f.id, true)}>
+            {f.statement} · {f.phase} {f.category} ·{" "}
+            {f.conflict_group ? "Conflict" : f.status} · {f.approval}
+          </button>
+        ))}
+      <h3>Before and after</h3>
+      <details>
+        <summary>Original request and initial findings</summary>
+        <p>{oldSource}</p>
+        {before.map((t, i) => (
+          <p key={i}>
+            {initial[i].status} · {t}
+          </p>
+        ))}
+      </details>
+      {rows.map((f) => {
+        const old = initial.find((i) => i.id === f.id);
+        return (
+          <p key={f.id}>
+            <b>
+              {f.provenance === "client_reply"
+                ? "Client reply"
+                : !old
+                  ? "Added"
+                  : old.statement !== f.statement || old.status !== f.status
+                    ? "Modified"
+                    : f.approval === "approved"
+                      ? "Approved"
+                      : f.status}
+            </b>{" "}
+            · {f.statement}
+          </p>
+        );
+      })}
+      <details>
+        <summary>Current brief</summary>
+        <pre>{current}</pre>
+      </details>
+    </section>
+  );
+}

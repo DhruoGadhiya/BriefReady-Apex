@@ -1,3 +1,6 @@
+import { Scope, Inspector } from "./ScopeViews";
+import { readiness } from "./scope";
+import "./refresh.css";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -14,6 +17,13 @@ import "./style.css";
 const api = import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "";
 const offline = import.meta.env.VITE_STATIC === "true" && !api;
 function App() {
+  const [page, route] = useState("Workspace"),
+    [name, rename] = useState("Untitled project"),
+    [initial, snapshot] = useState<Finding[]>([]),
+    [first, remember] = useState(""),
+    [width, resize] = useState(31),
+    [hide, collapse] = useState(false);
+
   const [text, setText] = useState(""),
     [original, setOriginal] = useState(""),
     [mode, setMode] = useState<Mode>(),
@@ -77,6 +87,11 @@ function App() {
     setMode(undefined);
     edit(true);
     set(blank());
+    snapshot([]);
+    remember("");
+    route("Workspace");
+    rename("Untitled project");
+    collapse(false);
     stack([]);
     select("");
     repair("");
@@ -257,6 +272,11 @@ function App() {
       }
     }
     if (next !== manual && !partial) items.push(...gaps(items));
+    if (!mode) {
+      snapshot(items);
+      remember(text);
+    }
+    route("Workspace");
     set({ ...state, items });
     setOriginal(text);
     setMode(next);
@@ -270,6 +290,10 @@ function App() {
     tell("");
   }
   function jump(id: string, source = false) {
+    if (id) {
+      route("Workspace");
+      if (source) collapse(false);
+    }
     select(id);
     view(source ? "Source" : "Review");
     repair("");
@@ -311,7 +335,17 @@ function App() {
         <div className="bar">
           <div className="logo">BR</div>
           <strong>BriefReady</strong>
-          <span className="tag">Same Page</span>
+          {editing ? (
+            <span className="tag">Same Page</span>
+          ) : (
+            <input
+              className="project"
+              aria-label="Project name"
+              value={name}
+              onChange={(e) => rename(e.target.value)}
+              maxLength={70}
+            />
+          )}
           <span className="grow" />
           {!editing && !!history.length && (
             <button onClick={undo}>
@@ -350,8 +384,48 @@ function App() {
         />
       ) : (
         <main className="workspace">
+          <nav className="scopeNav">
+            {[
+              "Workspace",
+              "Requirements",
+              "Clarifications",
+              "Scope Review",
+              "Final Brief",
+            ].map((t) => (
+              <button
+                key={t}
+                aria-current={page === t ? "page" : undefined}
+                onClick={() => {
+                  route(t);
+                  if (t === "Requirements") view("Review");
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
           <div className="row mode">
             <span>{mode}</span>
+            <button className="score" onClick={() => route("Scope Review")}>
+              {readiness(state).score}% specified ·{" "}
+              {readiness(state).blockers.length} blocker
+              {readiness(state).blockers.length === 1 ? "" : "s"}
+            </button>
+            <div className="sizing">
+              <button onClick={() => collapse(!hide)}>
+                {hide ? "Show source" : "Hide source"}
+              </button>
+              {!hide && (
+                <input
+                  aria-label="Source panel width"
+                  type="range"
+                  min="25"
+                  max="38"
+                  value={width}
+                  onChange={(e) => resize(+e.target.value)}
+                />
+              )}
+            </div>
             <span className="grow" />
             <button onClick={() => edit(true)}>Reanalyse</button>
           </div>
@@ -360,7 +434,26 @@ function App() {
               {notice}
             </p>
           )}
-          <Tabs.Root value={tab} onValueChange={view} className="layout">
+          {!["Workspace", "Requirements"].includes(page) && (
+            <Scope
+              {...actions}
+              name={name}
+              original={first}
+              initial={initial}
+              page={page}
+            />
+          )}
+          <Tabs.Root
+            value={tab}
+            onValueChange={view}
+            style={{ "--sourceWidth": width + "%" } as React.CSSProperties}
+            className={
+              "layout " +
+              (!["Workspace", "Requirements"].includes(page) ? "off " : "") +
+              (hide ? "collapsed " : "") +
+              (page === "Requirements" ? "requirements" : "")
+            }
+          >
             <Tabs.List aria-label="Workspace">
               {["Source", "Review", "Output"].map((t) => (
                 <Tabs.Trigger value={t} key={t}>
@@ -380,6 +473,7 @@ function App() {
               <ReviewPane actions={actions} />
             </Tabs.Content>
             <Tabs.Content value="Output" forceMount className="pane output">
+              <Inspector {...actions} />
               <Outputs {...actions} />
             </Tabs.Content>
           </Tabs.Root>

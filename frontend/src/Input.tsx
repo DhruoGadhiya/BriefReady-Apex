@@ -14,6 +14,36 @@ import {
 import { mask } from "./privacy";
 const samples = [
   [
+    "Restaurant",
+    "Build a restaurant website with a menu and table reservations. We provide images. No delivery at launch.",
+  ],
+  [
+    "College event",
+    "Create a college event platform with registration and a schedule. Students must sign in. Launch by 15 February.",
+  ],
+  [
+    "Mobile application",
+    "Develop a mobile app for tracking runs with weekly reports. Android only. Maybe add coaching later.",
+  ],
+  [
+    "AI chatbot",
+    "Build a support chatbot for visitors with answers from our FAQ. We supply the text. No account required.",
+  ],
+  [
+    "Inventory",
+    "Create an inventory dashboard with low stock alerts. We need CSV exports. Budget $500.",
+  ],
+  [
+    "Portfolio",
+    "Design a simple freelance portfolio with a contact form. I will provide photos.",
+  ],
+  [
+    "Healthcare",
+    "Develop a clinic appointment booking system. Staff approve requests. No online payments.",
+  ],
+  ["Conflicting requirements", "No login required. All visitors must sign in."],
+
+  [
     "Salon website",
     "Build a modern one-page website for my salon with online booking ASAP. I'll send the photos. No online payments at launch. Maybe add reminders later.",
   ],
@@ -22,7 +52,7 @@ const samples = [
     "Photograph our community festival on 8 March. Deliver 30 edited images by 15 March. We provide the shot list. No video. Budget ₹25,000. Maybe include portraits.",
   ],
   [
-    "Shop app",
+    "E-commerce application",
     "Create a mobile store with checkout. We supply product images. No login required. All visitors must sign in. Launch by 14 July.",
   ],
 ];
@@ -90,8 +120,8 @@ export function Input({
   return (
     <main className="entry">
       <div className="intro">
-        <div className="eyebrow">PROJECT BRIEF REVIEW</div>
-        <h1>What did the client ask for?</h1>
+        <div className="eyebrow">NEW PROJECT</div>
+        <h1>Turn a client request into a project brief</h1>
         <p>
           Paste their words to separate agreed work from decisions you still
           need to make.
@@ -117,12 +147,32 @@ export function Input({
             onChange={(e) => edit(e.target.value)}
           />
           <div className="row examples">
-            <span>Try an example</span>
-            {samples.map(([title, value]) => (
-              <button key={title} onClick={() => edit(value)}>
-                {title}
-              </button>
-            ))}
+            <button
+              onClick={async () => {
+                try {
+                  edit(await navigator.clipboard.readText());
+                } catch {
+                  say("Use Ctrl+V or paste directly into the request.");
+                  box.current?.focus();
+                }
+              }}
+            >
+              Paste
+            </button>
+            <select
+              aria-label="Sample projects"
+              value=""
+              onChange={(e) => edit(e.target.value)}
+            >
+              <option value="" disabled>
+                Try a sample project
+              </option>
+              {samples.map(([name, value]) => (
+                <option key={name} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="privacy">
             <div className="row">

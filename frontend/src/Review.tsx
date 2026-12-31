@@ -76,6 +76,8 @@ export function Source({
 }) {
   const { state, change, selected, jump, fix, setFix } = actions;
   const box = useRef<HTMLTextAreaElement>(null);
+  const [marks, show] = useState(true),
+    [heat, highlight] = useState(true);
   const [error, warn] = useState(""),
     [choices, choose] = useState<string[]>([]);
   const target = state.items.find((f) => f.id === fix);
@@ -117,12 +119,37 @@ export function Source({
           <Badge key={s} status={s} />
         ))}
       </div>
+      <div className="row toggles">
+        <label>
+          <input
+            type="checkbox"
+            checked={marks}
+            onChange={() => show(!marks)}
+          />{" "}
+          Evidence
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={heat}
+            onChange={() => highlight(!heat)}
+          />{" "}
+          Ambiguity
+        </label>
+        <button onClick={() => actions.copy(text)}>Copy original</button>
+      </div>
       {Object.entries({ original: text, ...state.replies }).map(
         ([key, value], i) => (
           <div key={key}>
             {i > 0 && <h3>Client reply {i}</h3>}
             <div className="sourceText">
-              {segmentSpans(value, state.items, key).map((seg) => {
+              {segmentSpans(
+                value,
+                state.items.filter((f) =>
+                  f.status === "unclear" ? heat : marks,
+                ),
+                key,
+              ).map((seg) => {
                 const active = seg.ids.includes(selected),
                   f = state.items.find(
                     (x) => x.id === (active ? selected : seg.ids[0]),
@@ -285,7 +312,33 @@ export function ReviewPane({ actions }: { actions: Props }) {
   const [proposal, set] = useState(""),
     [kind, setKind] = useState<"missing" | "confirmed">("missing");
   const active = state.items.filter((f) => f.approval !== "rejected");
-  const sorted = states.flatMap((s) => active.filter((f) => f.status === s));
+  const [query, search] = useState(""),
+    [filter, choose] = useState("All"),
+    [sort, order] = useState("Status");
+  const visible = active.filter(
+    (f) =>
+      f.id === selected ||
+      ((f.statement + " " + f.category)
+        .toLowerCase()
+        .includes(query.toLowerCase()) &&
+        (filter === "All" ||
+          filter === f.status ||
+          (filter === "Conflicts" && f.conflict_group) ||
+          (filter === "Exclusions" && f.polarity === "exclude") ||
+          (filter === "Proposals" &&
+            f.provenance === "builder" &&
+            f.status === "confirmed") ||
+          (filter === "Needs review" && f.approval === "pending"))),
+  );
+  const sorted =
+    sort === "Status"
+      ? states.flatMap((s) => visible.filter((f) => f.status === s))
+      : visible.sort((a, b) =>
+          sort === "Category"
+            ? a.category.localeCompare(b.category)
+            : (a.evidence[0]?.start ?? Infinity) -
+              (b.evidence[0]?.start ?? Infinity),
+        );
   const waiting = sorted.filter((f) => f.approval === "pending");
   const bulk = waiting.filter(verified);
   const rejected = state.items.filter((r) => r.approval === "rejected");
@@ -332,6 +385,45 @@ export function ReviewPane({ actions }: { actions: Props }) {
             </b>
           </div>
         ))}
+      </div>
+      <div className="filters">
+        <input
+          aria-label="Search requirements"
+          placeholder="Search requirements…"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            jump("");
+          }}
+        />
+        <select
+          aria-label="Filter requirements"
+          value={filter}
+          onChange={(e) => {
+            choose(e.target.value);
+            jump("");
+          }}
+        >
+          {[
+            "All",
+            ...states,
+            "Conflicts",
+            "Exclusions",
+            "Proposals",
+            "Needs review",
+          ].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Sort requirements"
+          value={sort}
+          onChange={(e) => order(e.target.value)}
+        >
+          {["Status", "Source", "Category"].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
       </div>
       {!!bulk.length && (
         <button

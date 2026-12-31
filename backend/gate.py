@@ -114,6 +114,7 @@ def inspect_candidate(c: Candidate, req: Audit):
         raise ValueError()
     # Never isolate a positive substring from an exception, exclusion or qualified commitment.
     neg, cond, tentative, phase = map(has, (NEG, COND, MAYBE, PHASE))
+    neg = neg or has(r"^\s*(?:android|ios) only\b")
     owner = has(
         r"\b(i|we|you|client|builder|our team|your team)(?:'ll| will| should| must| shall| can)? (?:send|write|provide|supply|deliver|approve|create|prepare|share|pay|design|build)\b"
     )
@@ -151,6 +152,11 @@ def inspect_candidate(c: Candidate, req: Audit):
         r"\b(?:\d+(?:[,.]\d+)*|one|two|three|four|five|six|seven|eight|nine|ten)\b", q
     )
     r.quantity = amount[0] if amount and not r.dates else ""
+    short = has(r"\b(\d{1,6})k\b", q)
+    if short and c.category == "Commercial":
+        r.quantity = str(int(short[1]) * 1000)
+    if c.category == "Commercial" and has(r"budget", q):
+        r.decision_key = "budget"
     if owner:
         r.actor = (
             "client"
@@ -164,6 +170,10 @@ def inspect_candidate(c: Candidate, req: Audit):
         cond
         or tentative
         or has(VAGUE, q)
+        or has(
+            r"\b(?:scalable|standard features|as required|flexible budget|premium|similar to|next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b",
+            q,
+        )
         or mixed
         or "?" in context
         or has(r"\b(?:not sure|not yet|not decided|not clear|not certain|no idea)\b")

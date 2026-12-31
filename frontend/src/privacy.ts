@@ -116,13 +116,11 @@ export function segmentSpans(
   const edges = [
     ...new Set([0, text.length, ...spans.flatMap((e) => [e.start, e.end])]),
   ].sort((a, b) => a - b);
-  return edges
-    .slice(1)
-    .map((end, i) => ({
-      start: edges[i],
-      text: text.slice(edges[i], end),
-      ids: spans
-        .filter((e) => e.start <= edges[i] && e.end >= end)
-        .map((s) => s.id),
-    }));
+  return edges.slice(1).map((end, i) => ({
+    start: edges[i],
+    text: text.slice(edges[i], end),
+    ids: spans
+      .filter((e) => e.start <= edges[i] && e.end >= end)
+      .map((s) => s.id),
+  }));
 }
