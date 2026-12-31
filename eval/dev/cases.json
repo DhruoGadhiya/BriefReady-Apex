@@ -1,0 +1,212 @@
+[
+  {
+    "id": "dev1",
+    "text": "Build a landing page with a contact form.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev2",
+    "text": "No newsletter at launch.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev3",
+    "text": "Maybe translate the brochure later.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev4",
+    "text": "Add checkout only if the sponsor agrees.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev5",
+    "text": "Design a mobile inventory app.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev6",
+    "text": "No login required. Visitors must sign in.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev7",
+    "text": "Please make it modern.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev8",
+    "text": "Create a poster ASAP.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev9",
+    "text": "We supply photographs.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev10",
+    "text": "You write the text.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev11",
+    "text": "No booking unless our permit arrives.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev12",
+    "text": "Deliver three edited portraits by 12 May.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev13",
+    "text": "Please integrate Razorpay before launch.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev14",
+    "text": "Record a podcast with two guests.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev15",
+    "text": "Build a hospital appointment dashboard.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev16",
+    "text": "Prepare a student attendance report.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev17",
+    "text": "Design a portfolio with a photo gallery.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev18",
+    "text": "Develop a restaurant ordering kiosk.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev19",
+    "text": "Build a bilingual retail store.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev20",
+    "text": "Design UI screens in Figma.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev21",
+    "text": "My maximum budget is ₹50,000.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev22",
+    "text": "Please launch soon.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev23",
+    "text": "Add optional reminders.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev24",
+    "text": "We might need an Android version.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev25",
+    "text": "Ship the draft by 12 May. Launch by 20 May.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev26",
+    "text": "Do not add analytics.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev27",
+    "text": "Create a logo with editable files.",
+    "provisional_label": "confirmed",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev28",
+    "text": "No ads except for sponsor messages.",
+    "provisional_label": "unclear",
+    "focus": "principal request",
+    "ground_truth": false
+  },
+  {
+    "id": "dev29",
+    "text": "Create a website with booking.",
+    "provisional_label": "missing",
+    "focus": "booking approval",
+    "ground_truth": false
+  },
+  {
+    "id": "dev30",
+    "text": "Design a single page. We supply images.",
+    "provisional_label": "missing",
+    "focus": "text owner",
+    "ground_truth": false
+  }
+]

@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from gate import Candidate, verify
 from google import genai
 from google.genai import types
@@ -22,6 +23,8 @@ MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 ORIGINS = os.getenv(
     "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
+if os.getenv("RENDER_EXTERNAL_URL"):
+    ORIGINS.append(os.environ["RENDER_EXTERNAL_URL"].rstrip("/"))
 events = deque()
 
 
@@ -143,3 +146,13 @@ app.add_middleware(
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
 )
+
+if os.getenv("SERVE_FRONTEND") == "true":
+    app.mount(
+        "/",
+        StaticFiles(
+            directory=Path(__file__).resolve().parents[1] / "frontend" / "dist",
+            html=True,
+        ),
+        name="ui",
+    )
