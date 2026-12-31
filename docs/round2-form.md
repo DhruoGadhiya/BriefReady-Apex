@@ -1,8 +1,8 @@
 ## Working product link
 
-https://dhruogadhiya.github.io/BriefReady-Apex/
+https://briefready-apex.onrender.com/
 
-Public browser edition with manual review and limited local rules. Hosted Gemini analysis is pending.
+Public Render edition with Gemini, local rules and manual review.
 
 ## Repository link
 
@@ -29,15 +29,15 @@ Reorder questions and copy a client-ready clarification message.
 
 ## Technical approach
 
-React 19.3.1 and TypeScript 6.0.3 power the editor. Vite 8.4.6 builds the site with Tailwind CSS 4.3.5. The public build uses browser rules for explicit statements, exclusions, uncertain wording and missing decisions. It ranks questions by blocking impact and evidence, then lets the reviewer change the order. The optional Python service uses FastAPI 0.170.8, Pydantic 2.14.4 and google-genai 3.12.0. It requests structured output from gemini-3.8-flash once per audit. Model calls were mocked in local tests. Each candidate must survive an exact quotation check and contextual rules before approval. The hardest part was preserving the correct occurrence of repeated text across masking and Python to JavaScript offset conversion. The browser keeps a reversible position map and verifies the original words after restoration.
+React 19.3.1 and TypeScript 6.0.3 power the editor. Vite 8.4.6 builds the site with Tailwind CSS 4.3.5. The public build uses browser rules for explicit statements, exclusions, uncertain wording and missing decisions. It ranks questions by blocking impact and evidence, then lets the reviewer change the order. The optional Python service uses FastAPI 0.170.8, Pydantic 2.14.4 and HTTPX. It requests structured output from gemini-3.5-flash-lite once per audit. Local mocks cover errors. A live Render salon analysis returned six records. Each candidate must survive an exact quotation check and contextual rules before approval. The hardest part was preserving the correct occurrence of repeated text across masking and Python to JavaScript offset conversion. The browser keeps a reversible position map and verifies the original words after restoration.
 
 ## Changes since Round 1
 
-We added a scope breakdown, an exclusion register and a reply preview. In the public salon test, three answers moved the score from 39% to 61% while launch payments stayed excluded. We added a separate local rules mode so people can use the application during service failures. Manual selection, explicit approval and editable output lines keep users in control of each commitment. A partial model response retains valid records and pauses gap detection. GitHub Pages hosts the browser edition while full service credentials remain unavailable. The comparison banner and automatic edit checking remain Round 3 work.
+We added a scope breakdown, an exclusion register and a reply preview. In the public salon test, three answers moved the score from 39% to 61% while launch payments stayed excluded. We added a separate local rules mode so people can use the application during service failures. Manual selection, explicit approval and editable output lines keep users in control of each commitment. A partial model response retains valid records and pauses gap detection. Render serves the full application. GitHub Pages hosts a browser-only backup. The comparison banner and automatic edit checking remain Round 3 work.
 
 ## Known limitations
 
-The public site has no live AI service. English rules can miss complex conditions or infer unnecessary gaps. Matching wording cannot prove intent. Masking may miss sensitive details. Free-tier Gemini processing may involve human review if enabled. Manual edits require a final human check. Reloading discards the session. No human-labelled accuracy results or volunteer feedback are available. A free Render deployment can take about a minute to wake.
+AI requests depend on provider availability and quota. English rules can miss complex conditions or infer unnecessary gaps. Matching wording cannot prove intent. Masking may miss sensitive details. Free-tier Gemini processing may involve human review if enabled. Manual edits require a final human check. Reloading discards the session. No human-labelled accuracy results or volunteer feedback are available. A free Render deployment can take about a minute to wake.
 
 ## Improvement 1
 

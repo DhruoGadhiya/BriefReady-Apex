@@ -1,3 +1,7 @@
+## Render update (supersedes earlier deployment status)
+
+[Live AI application](https://briefready-apex.onrender.com/) returned HTTP 200 with six records for the salon sample using gemini-3.5-flash-lite on cc0e2f5. The previous model returned 503 and timed out. Keep Pages as the browser backup. Drive and presentation updates remain separate.
+
 # Browser release verification
 
 Source 4cec7b4 · Pages cf6fb2c · [public browser edition](https://dhruogadhiya.github.io/BriefReady-Apex/)

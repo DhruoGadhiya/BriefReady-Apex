@@ -1,6 +1,6 @@
 # BriefReady — Same Page
 
-[Open the public browser edition](https://dhruogadhiya.github.io/BriefReady-Apex/) · [Source](https://github.com/DhruoGadhiya/BriefReady-Apex)
+[Open the AI app](https://briefready-apex.onrender.com/) · [Browser-only backup](https://dhruogadhiya.github.io/BriefReady-Apex/) · [Source](https://github.com/DhruoGadhiya/BriefReady-Apex)
 
 Freelancers can paste a project request, inspect the wording behind each requirement, approve scope and copy a brief, checklist or clarification message. No account is required. The Pages release runs **local rules and manual review**. The FastAPI service supports optional Gemini extraction when deployed with a server key.
 

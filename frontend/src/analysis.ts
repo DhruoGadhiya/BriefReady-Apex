@@ -288,7 +288,13 @@ export function gaps(rows: Finding[]) {
   if (
     /website|booking|dashboard|e-commerce|mobile app|platform/i.test(body) &&
     !active.some(
-      (f) => f.category === "Commercial" || /budget|₹|[$€£]/i.test(f.statement),
+      (f) =>
+        /budget|₹|[$€£]|\b(?:inr|usd|eur|gbp|rupees|dollars)\b/i.test(
+          f.statement,
+        ) ||
+        (f.category === "Commercial" &&
+          f.polarity === "include" &&
+          /\d/.test(f.statement)),
     )
   )
     add("budget");

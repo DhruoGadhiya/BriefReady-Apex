@@ -2,6 +2,14 @@ import { it, expect } from "vitest";
 import { limited, gaps } from "./analysis";
 import { blank } from "./core";
 import { readiness, proposals, resolve, projectBrief } from "./scope";
+it("keeps the project budget open when Gemini labels a payment exclusion Commercial", () => {
+  const rows = limited(
+    "Build a website with online booking. No online payments at launch.",
+  );
+  for (const row of rows)
+    if (row.polarity === "exclude") row.category = "Commercial";
+  expect(gaps(rows).some((row) => row.decision_key === "budget")).toBe(true);
+});
 it("resolves the three independent salon decisions with exact reply evidence", () => {
   const input =
     "Build a modern one-page website for my salon with online booking ASAP. I'll send the photos. No online payments at launch. Maybe add reminders later.";

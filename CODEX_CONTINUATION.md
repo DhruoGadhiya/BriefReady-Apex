@@ -1,3 +1,7 @@
+## Render update (supersedes earlier deployment status)
+
+[Live AI application](https://briefready-apex.onrender.com/) returned HTTP 200 with six records for the salon sample using gemini-3.5-flash-lite on cc0e2f5. The previous model returned 503 and timed out. Keep Pages as the browser backup. Drive and presentation updates remain separate.
+
 # Resume BriefReady Apex
 
 Public [repo](https://github.com/DhruoGadhiya/BriefReady-Apex) on main. Baseline e2ac213, checkpoint/round2-e2ac213. Use git log -1 and git status -sb for current state. [Pages backup](https://dhruogadhiya.github.io/BriefReady-Apex/) previously verified signed out for local and manual review, masking preview, approval, replies, copying and responsive navigation. FastAPI and Gemini SDK have local mocked tests only. No hosted API, live extraction or shared PDF confirmed.
