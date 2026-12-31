@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 load_dotenv(Path(__file__).with_name(".env"))
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 ORIGINS = os.getenv(
     "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")
@@ -63,6 +63,9 @@ def health():
     return {
         "status": "ok",
         "version": "2.0",
+        "model": MODEL
+        if MODEL in ("gemini-3.8-flash", "gemini-3.5-flash-lite")
+        else "custom",
         "release": os.getenv("RENDER_GIT_COMMIT", "local")[:8],
         "model_configured": bool(os.getenv("GEMINI_API_KEY")),
     }
@@ -97,7 +100,11 @@ async def extract(text):
                 "system_instruction": INSTRUCTION,
                 "input": json.dumps({"untrusted_request": text}, ensure_ascii=False),
                 "store": False,
-                "generation_config": {"thinking_level": "low"},
+                "generation_config": {
+                    "thinking_level": "minimal"
+                    if MODEL == "gemini-3.5-flash-lite"
+                    else "low"
+                },
                 "response_format": {
                     "type": "text",
                     "mime_type": "application/json",

@@ -195,6 +195,14 @@ function App() {
                 not_configured: "Gemini is not configured on the server.",
                 rate_limited: "Too many reviews. Try again in a minute.",
                 quota: "Gemini quota reached. Please try later.",
+                provider_unavailable:
+                  "Gemini is temporarily unavailable. Try Limited review now or retry later.",
+                provider_network:
+                  "The server could not reach Gemini. Try Limited review.",
+                provider_access:
+                  "Gemini access was denied. Check the server key and model permissions.",
+                provider_request:
+                  "Gemini rejected the analysis format. Try Limited review.",
                 timeout: "Gemini took too long.",
                 upstream_invalid: "The model returned an invalid response.",
               } as Record<string, string>
