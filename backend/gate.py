@@ -195,7 +195,8 @@ def verify(req, raw, model):
         except (ValueError, ValidationError, UnicodeError):
             rejected += 1
             continue
-        k = (r.statement, r.evidence[0].start if r.evidence else -1, r.decision_key)
+        # Category guesses can differ for the very same quotation.
+        k = (r.statement, r.evidence[0].start if r.evidence else -1)
         if k in seen:
             continue
         seen.add(k)

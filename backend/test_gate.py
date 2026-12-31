@@ -64,6 +64,12 @@ def run(t, *qs):
     return verify(req(t), [item(q) for q in qs], "mock").records
 
 
+def test_one_question_per_identical_source_span():
+    text = "Maybe add reminders later."
+    rows = verify(req(text), [item(text), item(text, "Timeline")], "mock").records
+    assert len(rows) == 1 and rows[0].status == "unclear"
+
+
 def test_salon():
     t = "Build a modern one-page website for my salon with online booking ASAP. I'll send the photos. No online payments at launch. Maybe add reminders later."
     rows = run(
