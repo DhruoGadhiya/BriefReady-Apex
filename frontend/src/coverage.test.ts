@@ -24,6 +24,14 @@ function quote(s: string) {
   const a = text.indexOf(s);
   return fromEvidence(anchor(text, a, a + s.length));
 }
+it("restores the scope of a clipped deliverable without repeating the noun", () => {
+  const rows = checkCoverage(text, [quote("website")]);
+  expect(
+    rows
+      .filter((row) => row.statement.includes("website"))
+      .map((row) => row.statement),
+  ).toEqual(["one-page website for my salon"]);
+});
 it("repairs the observed four-record salon response from source evidence", () => {
   const model = [
     "modern",
@@ -34,12 +42,13 @@ it("repairs the observed four-record salon response from source evidence", () =>
   const rows = checkCoverage(text, model);
   const added = rows.filter((r) => r.coverage);
   expect(added.map((r) => r.statement)).toEqual([
+    "one-page website for my salon",
     "ASAP",
     "I'll send the photos",
     "Maybe add reminders later.",
   ]);
-  expect(added[1].actor).toBe("client");
-  expect(added.map(verified)).toEqual([false, true, false]);
+  expect(added[2].actor).toBe("client");
+  expect(added.map(verified)).toEqual([true, false, true, false]);
   const items = [...rows, ...gaps(rows)];
   for (const row of items) if (verified(row)) row.approval = "approved";
   const review = { ...blank(), items };

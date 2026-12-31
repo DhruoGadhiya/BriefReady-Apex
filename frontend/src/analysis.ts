@@ -282,17 +282,23 @@ export function checkCoverage(text: string, model: Finding[]) {
     if (overlaps.length) {
       // Restore the surrounding qualifier only for a single clipped clause.
       // Keep separate AI findings intact when their spans cross a boundary.
-      if (
-        overlaps.length !== 1 ||
-        !(
-          local.actor !== "unknown" ||
-          local.status === "unclear" ||
-          local.polarity === "exclude"
-        )
-      )
-        continue;
+      if (overlaps.length !== 1) continue;
       const prior = overlaps[0],
         e = prior.evidence[0];
+      const clippedDeliverable =
+        local.category === "Deliverables" &&
+        prior.category === "Deliverables" &&
+        prior.status === "confirmed" &&
+        prior.polarity === "include" &&
+        !prior.condition &&
+        !/[,;:]|\b(and|but|or|except|unless)\b/i.test(span.quote);
+      if (!(
+        clippedDeliverable ||
+        local.actor !== "unknown" ||
+        local.status === "unclear" ||
+        local.polarity === "exclude"
+      ))
+        continue;
       if (e.start < span.start || e.end > span.end || prior.conflict_group)
         continue;
       if (prior.status === "unclear" || prior.condition)
