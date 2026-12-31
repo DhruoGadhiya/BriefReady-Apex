@@ -11,7 +11,7 @@ import { Source, ReviewPane } from "./Review";
 import { response, type Finding } from "./schema";
 import { mask } from "./privacy";
 import { blank, uid, type Review } from "./core";
-import { limited, gaps } from "./analysis";
+import { limited, gaps, checkCoverage } from "./analysis";
 import "@fontsource-variable/source-sans-3";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "";
@@ -220,7 +220,7 @@ function App() {
           result.data.source_revision !== rev
         )
           throw new Error("An outdated result was discarded.");
-        items = result.data.records.map(plan.recover);
+        items = checkCoverage(text, result.data.records.map(plan.recover));
         partial =
           result.data.completeness === "partial" ||
           items.some((f) => f.evidence_state !== "exact");

@@ -11,7 +11,7 @@ const conditional =
 const timeline =
   /\b(asap|soon|urgent|deadline|by \d+|launch|deliver by|days?|weeks?|months?|tomorrow|next week|milestone)\b/i;
 const content =
-  /\b(images?|photos?|copy|text|content|assets?|photographs?|writing|supply|provide)\b/i;
+  /\b(images?|photos?|pictures?|copy|text|content|assets?|photographs?|writing|supply|provide)\b/i;
 const accepting =
   /\b(done|acceptance|accepted|approved when|sign.off|complete when|passes? tests?|success criteria)\b/i;
 const topicPatterns: Record<string, RegExp> = {
@@ -141,6 +141,7 @@ export function limited(text: string) {
         s,
       ) &&
       !content.test(s) &&
+      !maybe.test(s) &&
       !accepting.test(s) &&
       !s.match(vague)
     )
@@ -186,6 +187,130 @@ export function limited(text: string) {
     }
   }
   return conflicts(items);
+}
+
+// Compare positions after unmasking. Equal words in two different sentences
+// can have opposite meanings. Never match an occurrence by text alone.
+export function checkCoverage(text: string, model: Finding[]) {
+  const candidates = limited(text);
+  // Only split a merged quote if the local spans account for every
+  // substantive word. Otherwise keep the richer model finding intact.
+  let rows = model.filter((row) => {
+    if (
+      row.evidence_state !== "exact" ||
+      row.evidence.length !== 1 ||
+      row.condition ||
+      row.conflict_group ||
+      row.approval !== "pending"
+    )
+      return true;
+    const e = row.evidence[0];
+    const parts = candidates.filter((f) => {
+      const s = f.evidence[0];
+      return s.start >= e.start && s.end <= e.end;
+    });
+    if (
+      parts.length < 2 ||
+      !parts.some(
+        (f) =>
+          f.status === "unclear" ||
+          f.actor !== "unknown" ||
+          f.polarity === "exclude",
+      )
+    )
+      return true;
+    let cursor = e.start;
+    for (const part of parts) {
+      const span = part.evidence[0];
+      const gap = text
+        .slice(cursor, span.start)
+        .replace(
+          /\b(build|create|make|a|an|the|with|including|featuring)\b/gi,
+          "",
+        );
+      if (/[\p{L}\p{N}]/u.test(gap)) return true;
+      cursor = span.end;
+    }
+    return /[\p{L}\p{N}]/u.test(text.slice(cursor, e.end));
+  });
+  for (const local of candidates) {
+    const span = local.evidence[0];
+    const overlaps = rows.filter(
+      (row) =>
+        row.evidence_state === "exact" &&
+        row.evidence.some(
+          (e) =>
+            e.source_id === "original" &&
+            e.start < span.end &&
+            span.start < e.end,
+        ),
+    );
+    const covered = overlaps.some((row) =>
+      row.evidence.some(
+        (e) =>
+          e.start <= span.start &&
+          e.end >= span.end - (/[.!?]$/.test(span.quote) ? 1 : 0),
+      ),
+    );
+    if (covered) {
+      // A correct quotation can still be missing its speaker or qualifier.
+      for (const row of overlaps) {
+        if (
+          row.statement.replace(/[.!?]+$/, "") !==
+          span.quote.replace(/[.!?]+$/, "")
+        )
+          continue;
+        const addActor = local.actor !== "unknown" && row.actor === "unknown";
+        const exclusion =
+          local.polarity === "exclude" && row.polarity !== "exclude";
+        const uncertain =
+          local.status === "unclear" && row.status === "confirmed";
+        if (addActor || uncertain || exclusion) {
+          rows[rows.indexOf(row)] = {
+            ...row,
+            ...(addActor
+              ? { actor: local.actor, category: local.category }
+              : {}),
+            ...(uncertain ? { status: "unclear" as const } : {}),
+            ...(exclusion ? { polarity: "exclude" as const } : {}),
+            coverage: true,
+          };
+        }
+      }
+      continue;
+    }
+    if (overlaps.length) {
+      // Restore the surrounding qualifier only for a single clipped clause.
+      // Keep separate AI findings intact when their spans cross a boundary.
+      if (
+        overlaps.length !== 1 ||
+        !(
+          local.actor !== "unknown" ||
+          local.status === "unclear" ||
+          local.polarity === "exclude"
+        )
+      )
+        continue;
+      const prior = overlaps[0],
+        e = prior.evidence[0];
+      if (e.start < span.start || e.end > span.end || prior.conflict_group)
+        continue;
+      if (prior.status === "unclear" || prior.condition)
+        local.status = "unclear";
+      rows = rows.filter((r) => r !== prior);
+    }
+    if (local.decision_key === "photos") local.decision_key = "images";
+    if (
+      local.status === "confirmed" &&
+      /\b(but|except|unless|or|not only)\b/i.test(span.quote)
+    )
+      local.status = "unclear";
+    rows.push({ ...local, coverage: true });
+  }
+  return conflicts(rows).sort(
+    (a, b) =>
+      (a.evidence[0]?.start ?? Infinity) - (b.evidence[0]?.start ?? Infinity),
+  );
 }
 const gapData = {
   budget: [

@@ -21,6 +21,31 @@ type Props = Actions & {
   fix: string;
   setFix: (s: string) => void;
 };
+function Uncovered({ text, items }: { text: string; items: Finding[] }) {
+  const remaining = segmentSpans(text, items).filter(
+    (s) =>
+      !s.ids.length &&
+      /[\p{L}\p{N}]/u.test(
+        s.text.replace(
+          /\b(build|create|design|make|a|an|the|with|and|for|my|to|please|i|we|want|need|including)\b/gi,
+          "",
+        ),
+      ),
+  );
+  if (!remaining.length) return null;
+  return (
+    <details className="hint">
+      <summary>Unlinked text ({remaining.length})</summary>
+      <p>
+        Check these passages. Use Select a phrase to add any missing
+        requirement.
+      </p>
+      {remaining.map((s) => (
+        <blockquote key={s.start}>{s.text.trim()}</blockquote>
+      ))}
+    </details>
+  );
+}
 function Badge({ status }: { status: Finding["status"] }) {
   const Icon = {
     confirmed: CircleCheck,
@@ -138,6 +163,7 @@ export function Source({
         </label>
         <button onClick={() => actions.copy(text)}>Copy original</button>
       </div>
+      {!manual && <Uncovered text={text} items={state.items} />}
       {Object.entries({ original: text, ...state.replies }).map(
         ([key, value], i) => (
           <div key={key}>
@@ -482,6 +508,7 @@ export function ReviewPane({ actions }: { actions: Props }) {
                 )}
               </span>
               <strong>{f.statement}</strong>
+              {f.coverage && <small>Local source check</small>}
               <small>
                 {f.approval === "approved" ? (
                   <>

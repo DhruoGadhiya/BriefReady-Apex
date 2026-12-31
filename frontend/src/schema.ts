@@ -38,7 +38,7 @@ export const schema = z.object({
   provenance: z.enum(["client_original", "client_reply", "builder"]),
   edited_by_user: z.boolean(),
 });
-export type Finding = z.infer<typeof schema>;
+export type Finding = z.infer<typeof schema> & { coverage?: boolean };
 export type Evidence = Finding["evidence"][number];
 export const response = z.object({
   request_id: z.string(),
