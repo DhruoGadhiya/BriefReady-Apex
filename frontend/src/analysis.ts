@@ -96,7 +96,7 @@ export function questions(state:Review){
    const key=f.conflict_group||f.decision_key
    if(map.has(key)){map.get(key)!.rows.push(f);continue}
    const preset=Object.hasOwn(gapData,key)?gapData[key as keyof typeof gapData]:undefined
-   const priority=f.conflict_group||f.condition?0:preset?.[3]??(/Design/.test(f.category)?2:/Timeline|Content|Commercial|Acceptance/.test(f.category)?1:0)
+   const priority=f.conflict_group||f.condition?0:preset?.[3]??(maybe.test(f.statement)?2:/Design/.test(f.category)?2:/Timeline|Content|Commercial|Acceptance/.test(f.category)?1:0)
    const label=f.conflict_group?'Which requirement should apply for '+key+'?':f.condition?'Under what conditions should this apply — '+f.statement.replace(/[.?]+$/,'')+'?':preset?.[2]??(f.status==='missing'?'Could you confirm ':'What should we agree for ')+f.statement.replace(/[.?]+$/,'')+'?'
    map.set(key,{key,label,priority,why:f.conflict_group?'The sources disagree. Resolve this before quoting.':preset?.[4]??['Affects scope or cost.','Affects planning or responsibility.','Clarifies a preference.'][priority],rows:[f]})
  }
@@ -114,3 +114,4 @@ export function approveReply(state:Review,target:Finding,e:Evidence,full:string)
  const items=state.items.map(r=>retired.includes(r)?{...r,approval:'rejected' as const}:r)
  return {...state,replies:{...state.replies,[e.source_id]:full},items:[...items,{...answer,id:target.id+'-reply-'+answer.id,approval:verified(answer)?'approved':'pending'}]}
 }
+

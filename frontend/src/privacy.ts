@@ -27,8 +27,8 @@ export function mask(source:string,enabled=true,custom:Range[]=[]){
  function copy(until:number){while(i<until){text+=source[i++];offsets.set(text.length,i)}}
  for(const r of merged){
    copy(r.start)
-   let n=1,key=''
-   do{key='['+r.type+'_'+n+++']'}while(source.includes(key)||tokens.has(key))
+   let n=1,key:string
+   do{key='['+r.type+'_'+(n++)+']'}while(source.includes(key)||tokens.has(key))
    tokens.set(key,source.slice(i,r.end));text+=key;i=r.end;offsets.set(text.length,i)
  }
  copy(source.length)
@@ -51,3 +51,4 @@ export function segmentSpans(text:string,items:Finding[],source='original'){
  const edges=[...new Set([0,text.length,...spans.flatMap(e=>[e.start,e.end])])].sort((a,b)=>a-b)
  return edges.slice(1).map((end,i)=>({start:edges[i],text:text.slice(edges[i],end),ids:spans.filter(e=>e.start<=edges[i]&&e.end>=end).map(s=>s.id)}))
 }
+
