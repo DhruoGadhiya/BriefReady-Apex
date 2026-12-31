@@ -1,52 +1,288 @@
-import {useRef,useState} from 'react'
-import {ArrowRight,ShieldCheck,Eye,PenLine,Scissors,FileText,ScanText,MessageSquareText,ListChecks,LoaderCircle} from 'lucide-react'
-import {mask} from './privacy'
-const samples=[
- ['Salon website',"Build a modern one-page website for my salon with online booking ASAP. I'll send the photos. No online payments at launch. Maybe add reminders later."],
- ['Event photography',"Photograph our community festival on 8 March. Deliver 30 edited images by 15 March. We provide the shot list. No video. Budget ₹25,000. Maybe include portraits."],
- ['Shop app',"Create a mobile store with checkout. We supply product images. No login required. All visitors must sign in. Launch by 14 July."]
-]
-export type Mode='Manual review'|'AI-assisted review'|'Limited rule-based review — not AI analysis'
-export const local:Mode='Limited rule-based review — not AI analysis'
-export const manual:Mode='Manual review'
-export const ai:Mode='AI-assisted review'
-export function Input({text,update,start,back,busy,slow,cancel,error,configured,offline}:{text:string,update:(v:string)=>void,start:(m:Mode,p:ReturnType<typeof mask>)=>void,back?:()=>void,busy:boolean,slow:boolean,cancel:()=>void,error:string,configured?:boolean,offline:boolean}){
- const [enable,toggle]=useState(true),[ranges,set]=useState<{start:number,end:number}[]>([]),[warn,say]=useState('')
- const box=useRef<HTMLTextAreaElement>(null)
- const plan=mask(text,enable,ranges)
- function run(mode:Mode){
-   if(!text.trim()||text.length>12000||mode===ai&&plan.text.length>12000){
-     say(!text.trim()?'Paste a project request first.':'Shorten the request to 12,000 characters or fewer.');box.current?.focus();return
-   }
-   say('');start(mode,plan)
- }
- function edit(value:string){set([]);say(ranges.length?'Text changed. Reapply your custom masks before sending.':'');update(value)}
- return <main className="entry">
- <div className="intro"><div className="eyebrow">PROJECT BRIEF REVIEW</div><h1>What did the client ask for?</h1><p>Paste their words to separate agreed work from decisions you still need to make.</p></div>
- <div className="paper">
- <div className="compose">
- <div className="row justify-between"><label className="strong" htmlFor="request"><FileText/>Client request</label><span className={text.length>12000?'error':''}>{text.length.toLocaleString('en-US')} / 12,000</span></div>
- <textarea ref={box} id="request" value={text} rows={7} placeholder="Paste an email, a message or your project notes here…" onChange={e=>edit(e.target.value)}/>
- <div className="row examples"><span>Try an example</span>{samples.map(([title,value])=><button key={title} onClick={()=>edit(value)}>{title}</button>)}</div>
- <div className="privacy"><div className="row"><ShieldCheck/><strong>Privacy masking</strong><span className="grow">{plan.count} masked</span>
- <label className="switch"><input type="checkbox" checked={enable} onChange={()=>toggle(!enable)}/>Automatic</label></div>
- <div className="row"><button onClick={()=>{const b=box.current!;if(b.selectionEnd<=b.selectionStart){say('Highlight a name or phrase in the request first.');return}set([...ranges,{start:b.selectionStart,end:b.selectionEnd}]);say('')}}><Scissors/>Mask selection</button>
- {!!ranges.length&&<button onClick={()=>set([])}>Reset custom masks</button>}</div>
- <details><summary><Eye/>Preview what will be sent</summary><p className="sourceText">{plan.text||'Your preview will appear here.'}</p></details>
- {!enable&&<p className="warn">Automatic masking is off. Unmasked details will be sent if you use AI.</p>}
- <p>Masked text is sent to Google's Gemini API. On the free tier Google may use it to improve products and people may review it. Masking is not anonymisation. Use fictional text in this demo; for confidential requests use Review manually, which stays in your browser.</p></div>
- {warn&&<p className="warn" role="alert">{warn}</p>}
- {error&&<p className="warn" role="alert">{error} Your work is still here.</p>}
- {!busy&&!error&&(offline||configured===false)&&<p className="note">AI {offline?'is unavailable on this static site':'is not configured on this server'}. Limited review uses local rules and keeps your request in this browser.</p>}
- {busy&&<p className="row" role="status"><LoaderCircle className="animate-spin"/>{slow?'The free server may be waking up. This can take about a minute.':'Checking the request with Gemini…'}</p>}
- <div className="row buttons">
- {!busy&&!offline&&<button className={configured!==false?'primary':''} onClick={()=>run(ai)}>{error?'Retry':'Analyse'}<ArrowRight/></button>}
- {!busy&&<button className={offline||configured===false?'primary':''} onClick={()=>run(local)}><ScanText/>{offline?'Analyse with local rules':'Limited review'}</button>}
- <button onClick={()=>run(manual)}><PenLine/>{error||busy?'Continue manually':'Review manually'}</button>
- {busy?<button onClick={cancel}>Cancel</button>:back&&<button onClick={back}>Back to review</button>}
- </div></div>
- <aside><h2>What you’ll get</h2>
- {([[ScanText,'Evidence review','See each requirement beside the words that support it.'],[ListChecks,'A brief and checklist','Approve deliverables, responsibilities and exclusions.'],[MessageSquareText,'Questions for the client','Resolve blockers first, then copy a message you can send.']] as const).map(([Icon,title,desc])=><div className="step" key={String(title)}><Icon/><div><h3>{String(title)}</h3><p>{String(desc)}</p></div></div>)}
- <div className="foot">This session stays in memory. Copy your work before you refresh or close this tab.</div></aside>
- </div></main>
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  ShieldCheck,
+  Eye,
+  PenLine,
+  Scissors,
+  FileText,
+  ScanText,
+  MessageSquareText,
+  ListChecks,
+  LoaderCircle,
+} from "lucide-react";
+import { mask } from "./privacy";
+const samples = [
+  [
+    "Salon website",
+    "Build a modern one-page website for my salon with online booking ASAP. I'll send the photos. No online payments at launch. Maybe add reminders later.",
+  ],
+  [
+    "Event photography",
+    "Photograph our community festival on 8 March. Deliver 30 edited images by 15 March. We provide the shot list. No video. Budget ₹25,000. Maybe include portraits.",
+  ],
+  [
+    "Shop app",
+    "Create a mobile store with checkout. We supply product images. No login required. All visitors must sign in. Launch by 14 July.",
+  ],
+];
+export type Mode =
+  | "Manual review"
+  | "AI-assisted review"
+  | "Limited rule-based review — not AI analysis";
+export const local: Mode = "Limited rule-based review — not AI analysis";
+export const manual: Mode = "Manual review";
+export const ai: Mode = "AI-assisted review";
+export function Input({
+  text,
+  update,
+  start,
+  back,
+  busy,
+  slow,
+  cancel,
+  error,
+  configured,
+  offline,
+}: {
+  text: string;
+  update: (v: string) => void;
+  start: (m: Mode, p: ReturnType<typeof mask>) => void;
+  back?: () => void;
+  busy: boolean;
+  slow: boolean;
+  cancel: () => void;
+  error: string;
+  configured?: boolean;
+  offline: boolean;
+}) {
+  const [enable, toggle] = useState(true),
+    [ranges, set] = useState<{ start: number; end: number }[]>([]),
+    [warn, say] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  const plan = mask(text, enable, ranges);
+  function run(mode: Mode) {
+    if (
+      !text.trim() ||
+      text.length > 12000 ||
+      (mode === ai && plan.text.length > 12000)
+    ) {
+      say(
+        !text.trim()
+          ? "Paste a project request first."
+          : "Shorten the request to 12,000 characters or fewer.",
+      );
+      box.current?.focus();
+      return;
+    }
+    say("");
+    start(mode, plan);
+  }
+  function edit(value: string) {
+    set([]);
+    say(
+      ranges.length
+        ? "Text changed. Reapply your custom masks before sending."
+        : "",
+    );
+    update(value);
+  }
+  return (
+    <main className="entry">
+      <div className="intro">
+        <div className="eyebrow">PROJECT BRIEF REVIEW</div>
+        <h1>What did the client ask for?</h1>
+        <p>
+          Paste their words to separate agreed work from decisions you still
+          need to make.
+        </p>
+      </div>
+      <div className="paper">
+        <div className="compose">
+          <div className="row justify-between">
+            <label className="strong" htmlFor="request">
+              <FileText />
+              Client request
+            </label>
+            <span className={text.length > 12000 ? "error" : ""}>
+              {text.length.toLocaleString("en-US")} / 12,000
+            </span>
+          </div>
+          <textarea
+            ref={box}
+            id="request"
+            value={text}
+            rows={5}
+            placeholder="Paste an email, a message or your project notes here…"
+            onChange={(e) => edit(e.target.value)}
+          />
+          <div className="row examples">
+            <span>Try an example</span>
+            {samples.map(([title, value]) => (
+              <button key={title} onClick={() => edit(value)}>
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="privacy">
+            <div className="row">
+              <ShieldCheck />
+              <strong>Privacy masking</strong>
+              <span className="grow">{plan.count} masked</span>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={enable}
+                  onChange={() => toggle(!enable)}
+                />
+                Automatic
+              </label>
+            </div>
+            <div className="row">
+              <button
+                onClick={() => {
+                  const b = box.current!;
+                  if (b.selectionEnd <= b.selectionStart) {
+                    say("Highlight a name or phrase in the request first.");
+                    return;
+                  }
+                  set([
+                    ...ranges,
+                    { start: b.selectionStart, end: b.selectionEnd },
+                  ]);
+                  say("");
+                }}
+              >
+                <Scissors />
+                Mask selection
+              </button>
+              {!!ranges.length && (
+                <button onClick={() => set([])}>Reset custom masks</button>
+              )}
+            </div>
+            <details>
+              <summary>
+                <Eye />
+                {offline ? "Preview masked text" : "Preview what will be sent"}
+              </summary>
+              <p className="sourceText">
+                {plan.text || "Your preview will appear here."}
+              </p>
+            </details>
+            {!enable && (
+              <p className="warn">
+                Automatic masking is off. Unmasked details will be sent if you
+                use AI.
+              </p>
+            )}
+            {offline ? (
+              <p>
+                Review runs entirely in this browser. You can preview masking
+                here. Nothing is sent to an AI service.
+              </p>
+            ) : (
+              <p>
+                Masked text is sent to Google's Gemini API. On the free tier
+                Google may use it to improve products and people may review it.
+                Masking is not anonymisation. Use fictional text in this demo;
+                for confidential requests use Review manually, which stays in
+                your browser. Gemini is for users aged 18 and over.
+              </p>
+            )}
+          </div>
+          {warn && (
+            <p className="warn" role="alert">
+              {warn}
+            </p>
+          )}
+          {error && (
+            <p className="warn" role="alert">
+              {error} Your work is still here.
+            </p>
+          )}
+          {!busy && !error && (offline || configured === false) && (
+            <p className="note">
+              AI{" "}
+              {offline
+                ? "is unavailable on this static site"
+                : "is not configured on this server"}
+              . Limited review uses local rules and keeps your request in this
+              browser.
+            </p>
+          )}
+          {busy && (
+            <p className="row" role="status">
+              <LoaderCircle className="animate-spin" />
+              {slow
+                ? "The free server may be waking up. This can take about a minute."
+                : "Checking the request with Gemini…"}
+            </p>
+          )}
+          <div className="row buttons">
+            {!busy && !offline && (
+              <button
+                className={configured !== false ? "primary" : ""}
+                onClick={() => run(ai)}
+              >
+                {error ? "Retry" : "Analyse"}
+                <ArrowRight />
+              </button>
+            )}
+            {!busy && (
+              <button
+                className={offline || configured === false ? "primary" : ""}
+                onClick={() => run(local)}
+              >
+                <ScanText />
+                {offline ? "Analyse with local rules" : "Limited review"}
+              </button>
+            )}
+            <button onClick={() => run(manual)}>
+              <PenLine />
+              {error || busy ? "Continue manually" : "Review manually"}
+            </button>
+            {busy ? (
+              <button onClick={cancel}>Cancel</button>
+            ) : (
+              back && <button onClick={back}>Back to review</button>
+            )}
+          </div>
+        </div>
+        <aside>
+          <h2>What you’ll get</h2>
+          {(
+            [
+              [
+                ScanText,
+                "Evidence review",
+                "See each requirement beside the words that support it.",
+              ],
+              [
+                ListChecks,
+                "A brief and checklist",
+                "Approve deliverables, responsibilities and exclusions.",
+              ],
+              [
+                MessageSquareText,
+                "Questions for the client",
+                "Resolve blockers first, then copy a message you can send.",
+              ],
+            ] as const
+          ).map(([Icon, title, desc]) => (
+            <div className="step" key={String(title)}>
+              <Icon />
+              <div>
+                <h3>{String(title)}</h3>
+                <p>{String(desc)}</p>
+              </div>
+            </div>
+          ))}
+          <div className="foot">
+            This session stays in memory. Copy your work before you refresh or
+            close this tab.
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
 }

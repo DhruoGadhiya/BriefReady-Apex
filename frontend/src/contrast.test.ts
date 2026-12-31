@@ -1,0 +1,30 @@
+import { it, expect } from "vitest";
+function luminance(hex: string) {
+  return hex
+    .match(/../g)!
+    .map((v, i) => {
+      const n = parseInt(v, 16) / 255;
+      return (
+        (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4) *
+        [0.2126, 0.7152, 0.0722][i]
+      );
+    })
+    .reduce((a, b) => a + b);
+}
+it("checks foreground, highlights, controls and focus contrast", () => {
+  for (const [a, b, min] of [
+    ["1b365d", "ffffff", 4.5],
+    ["12553e", "d9f3e8", 4.5],
+    ["6b4700", "fff1c7", 4.5],
+    ["922127", "fdecec", 4.5],
+    ["101820", "bcead9", 4.5],
+    ["101820", "f5cc66", 4.5],
+    ["4a5a73", "f3f6fa", 4.5],
+    ["6c83a2", "ffffff", 3],
+    ["1d4ed8", "eaf0f8", 3],
+    ["f5cc66", "1b365d", 3],
+  ] as const) {
+    const l = [luminance(a), luminance(b)].sort((a, b) => a - b);
+    expect((l[1] + 0.05) / (l[0] + 0.05)).toBeGreaterThanOrEqual(min);
+  }
+});
