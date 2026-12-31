@@ -1,9 +1,9 @@
 import { anchor, finding, verified, type Review } from "./core";
 import type { Finding, Evidence } from "./schema";
 const vague =
-  /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like instagram|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly)\b/gi;
+  /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like (?:instagram|amazon|uber|airbnb|whatsapp|youtube|netflix|spotify|shopify)|if possible|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly)\b/gi;
 const maybe =
-  /\b(maybe|might|would consider|later|optional|possibly|perhaps|eventually|could|ideally|tbd|tentative|unsure|undecided)\b/i;
+  /\b(maybe|might|would consider|later|optional|possibly|perhaps|eventually|could|ideally|tbd|tentative|unsure|undecided|if possible)\b/i;
 const negative =
   /\b(no|not|never|omit|exclude\w*|without|avoid|don['’]t|won['’]t|can['’]t)\b/i;
 const conditional =

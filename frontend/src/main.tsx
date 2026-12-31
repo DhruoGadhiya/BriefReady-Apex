@@ -4,25 +4,53 @@ import "./refresh.css";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import { Undo2, Trash2, X } from "lucide-react";
+import {
+  Undo2,
+  Redo2,
+  Trash2,
+  X,
+  FolderOpen,
+  HelpCircle,
+  Search,
+} from "lucide-react";
 import { Input, manual, local, ai, type Mode } from "./Input";
 import { Outputs } from "./Outputs";
 import { Source, ReviewPane } from "./Review";
+import { ProjectsDialog, CommandPalette, HelpDialog } from "./Dialogs";
 import { response, type Finding } from "./schema";
 import { mask } from "./privacy";
 import { blank, uid, type Review } from "./core";
-import { limited, gaps, checkCoverage } from "./analysis";
+import { limited, gaps, checkCoverage, questions } from "./analysis";
+import { projectBrief } from "./scope";
+import {
+  loadProjects,
+  saveProject,
+  renameSavedProject,
+  duplicateSavedProject,
+  deleteSavedProject,
+  clearAllProjects,
+  buildProjectExport,
+  stableCodes,
+  type SavedProject,
+} from "./storage";
 import "@fontsource-variable/source-sans-3";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "";
 const offline = import.meta.env.VITE_STATIC === "true" && !api;
 function App() {
   const [page, route] = useState("Workspace"),
+    [projectId, setProjectId] = useState<string>(() => uid()),
     [name, rename] = useState("Untitled project"),
     [initial, snapshot] = useState<Finding[]>([]),
     [first, remember] = useState(""),
     [width, resize] = useState(31),
     [hide, collapse] = useState(false);
+  const [projects, setProjects] = useState<SavedProject[]>(() =>
+      loadProjects(),
+    ),
+    [projectsOpen, setProjectsOpen] = useState(false),
+    [paletteOpen, setPaletteOpen] = useState(false),
+    [helpOpen, setHelpOpen] = useState(false);
 
   const [text, setText] = useState(""),
     [original, setOriginal] = useState(""),
@@ -33,9 +61,12 @@ function App() {
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
     [configured, configure] = useState<boolean>(),
-    [modelName, setModelName] = useState("");
+    [modelName, setModelName] = useState(""),
+    [secondaryProvider, setSecondaryProvider] = useState(""),
+    [allowFallback, setAllowFallback] = useState(false);
   const [state, set] = useState<Review>(blank),
     [history, stack] = useState<Review[]>([]),
+    [future, setFuture] = useState<Review[]>([]),
     [selected, select] = useState(""),
     [fix, repair] = useState(""),
     [tab, view] = useState("Review");
@@ -46,7 +77,8 @@ function App() {
   const pending = useRef<AbortController | null>(null),
     revision = useRef(0),
     last = useRef(""),
-    dialog = useRef<HTMLDialogElement>(null);
+    dialog = useRef<HTMLDialogElement>(null),
+    layoutRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!offline)
       fetch(api + "/api/health", { signal: AbortSignal.timeout(100000) })
@@ -55,6 +87,8 @@ function App() {
           if (!x) return;
           configure(Boolean(x.model_configured));
           if (typeof x.model === "string") setModelName(x.model);
+          if (x.secondary_configured && typeof x.secondary_provider === "string")
+            setSecondaryProvider(x.secondary_provider);
         })
         .catch(() => {});
   }, []);
@@ -92,12 +126,14 @@ function App() {
     setMode(undefined);
     edit(true);
     set(blank());
+    setProjectId(uid());
     snapshot([]);
     remember("");
     route("Workspace");
     rename("Untitled project");
     collapse(false);
     stack([]);
+    setFuture([]);
     select("");
     repair("");
     notify("");
@@ -110,31 +146,135 @@ function App() {
   function change(next: Review, msg = "Updated") {
     const merge = msg.startsWith("edit:");
     if (!merge || last.current !== msg) stack((h) => [...h.slice(-19), state]);
-    set(next);
+    setFuture([]);
+    set({ ...next, codes: stableCodes(next.items, next.codes ?? state.codes) });
     last.current = msg;
     if (!merge) tell(msg);
   }
   function undo() {
     if (history.length) {
-      set(history.at(-1)!);
+      const prev = history.at(-1)!;
+      setFuture((f) => [state, ...f.slice(0, 19)]);
+      set(prev);
       stack(history.slice(0, -1));
       tell("Change undone");
       last.current = "";
       repair("");
     }
   }
+  function redo() {
+    if (future.length) {
+      const next = future[0];
+      stack((h) => [...h.slice(-19), state]);
+      set(next);
+      setFuture(future.slice(1));
+      tell("Change redone");
+      last.current = "";
+      repair("");
+    }
+  }
+  function startResize(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    const container = layoutRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    function onMove(ev: PointerEvent) {
+      const pct = Math.round(((ev.clientX - rect.left) / rect.width) * 100);
+      resize(Math.max(22, Math.min(45, pct)));
+    }
+    function onUp() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+  function saveCurrentProject(): string | null {
+    const res = saveProject({
+      id: projectId,
+      name,
+      text,
+      original,
+      first,
+      mode,
+      initial,
+      state: { ...state, codes: stableCodes(state.items, state.codes) },
+    });
+    if (!res.ok) return res.error;
+    setProjects(res.projects);
+    tell("Project saved locally");
+    return null;
+  }
+  function restoreProject(p: SavedProject) {
+    cancel();
+    setProjectId(p.id);
+    rename(p.name);
+    setText(p.text);
+    setOriginal(p.original);
+    remember(p.first);
+    setMode(p.mode);
+    snapshot(p.initial);
+    set({
+      ...p.state,
+      codes: stableCodes(p.state.items, p.state.codes),
+    });
+    edit(!p.mode);
+    route("Workspace");
+    stack([]);
+    setFuture([]);
+    select("");
+    repair("");
+    notify("");
+    tell("Project opened");
+  }
+  function exportCurrentJson() {
+    const payload = buildProjectExport({
+      id: projectId,
+      name,
+      text,
+      original,
+      first,
+      mode,
+      initial,
+      state,
+    });
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json;charset=utf-8",
+      }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "BriefReady.project.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    tell("Project JSON exported");
+  }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
       if (
         !editing &&
         (e.ctrlKey || e.metaKey) &&
-        e.key.toLowerCase() === "z" &&
         !(e.target as HTMLElement).closest(
           "input,textarea,select,[contenteditable]",
         )
       ) {
-        e.preventDefault();
-        undo();
+        const k = e.key.toLowerCase();
+        if (k === "z" && e.shiftKey) {
+          e.preventDefault();
+          redo();
+        } else if (k === "y") {
+          e.preventDefault();
+          redo();
+        } else if (k === "z") {
+          e.preventDefault();
+          undo();
+        }
       }
     }
     window.addEventListener("keydown", key);
@@ -188,6 +328,9 @@ function App() {
             source_id: "original",
             source_revision: rev,
             text: plan.text,
+            ...(allowFallback && secondaryProvider
+              ? { allow_fallback: true }
+              : {}),
           }),
         });
         const json = await r.json().catch(() => null);
@@ -295,7 +438,7 @@ function App() {
       remember(text);
     }
     route("Workspace");
-    set({ ...state, items });
+    set({ ...state, items, codes: stableCodes(items, state.codes) });
     setOriginal(text);
     setMode(next);
     notify(warning);
@@ -304,6 +447,7 @@ function App() {
     repair("");
     select("");
     stack([]);
+    setFuture([]);
     last.current = "";
     tell("");
   }
@@ -347,6 +491,102 @@ function App() {
       view("Source");
     },
   };
+  const commands = [
+    ...["Workspace", "Requirements", "Clarifications", "Scope Review", "Final Brief"].map(
+      (t) => ({
+        id: "nav:" + t,
+        group: "Navigate",
+        label: "Open " + t,
+        run: () => {
+          if (mode) {
+            edit(false);
+            route(t);
+            if (t === "Requirements") view("Review");
+          } else tell("Analyse or review a request first");
+        },
+      }),
+    ),
+    {
+      id: "act:save",
+      group: "Projects",
+      label: "Save current project locally",
+      run: () => {
+        if (!text && !mode) {
+          tell("Enter a request first");
+          return;
+        }
+        const err = saveCurrentProject();
+        if (err) fail(err);
+      },
+    },
+    {
+      id: "act:projects",
+      group: "Projects",
+      label: "Open saved projects",
+      run: () => setProjectsOpen(true),
+    },
+    {
+      id: "act:export-json",
+      group: "Export",
+      label: "Export project JSON",
+      run: () => {
+        if (!text && !mode) {
+          tell("Nothing to export yet");
+          return;
+        }
+        exportCurrentJson();
+      },
+    },
+    {
+      id: "act:copy-brief",
+      group: "Export",
+      label: "Copy complete brief",
+      run: () => copy(state.edits.document?.value ?? projectBrief(name, state)),
+    },
+    {
+      id: "act:copy-questions",
+      group: "Export",
+      label: "Copy client questions",
+      run: () => {
+        const qs = questions(state);
+        if (!qs.length) {
+          tell("No open questions");
+          return;
+        }
+        copy(
+          "Hi, could you clarify these points?\n\n" +
+            qs
+              .map((q) => "- " + (state.edits["q:" + q.key]?.value ?? q.label))
+              .join("\n") +
+            "\n\nThank you!",
+        );
+      },
+    },
+    {
+      id: "act:toggle-source",
+      group: "Workspace",
+      label: hide ? "Show source panel" : "Hide source panel",
+      run: () => collapse(!hide),
+    },
+    {
+      id: "act:undo",
+      group: "Edit",
+      label: "Undo last change",
+      run: undo,
+    },
+    {
+      id: "act:redo",
+      group: "Edit",
+      label: "Redo last change",
+      run: redo,
+    },
+    {
+      id: "act:help",
+      group: "Help",
+      label: "Help, shortcuts & privacy",
+      run: () => setHelpOpen(true),
+    },
+  ];
   return (
     <>
       <header>
@@ -365,15 +605,46 @@ function App() {
             />
           )}
           <span className="grow" />
+          <button
+            className="barIcon"
+            aria-label="Command palette"
+            title="Command palette (Ctrl+K)"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Search />
+            <span className="btnLabel">Ctrl+K</span>
+          </button>
+          <button
+            className="barIcon"
+            aria-label="Projects"
+            onClick={() => setProjectsOpen(true)}
+          >
+            <FolderOpen />
+            <span className="btnLabel">Projects</span>
+          </button>
           {!editing && !!history.length && (
-            <button onClick={undo}>
+            <button className="barIcon" aria-label="Undo" onClick={undo}>
               <Undo2 />
-              Undo
+              <span className="btnLabel">Undo</span>
             </button>
           )}
+          {!editing && !!future.length && (
+            <button className="barIcon" aria-label="Redo" onClick={redo}>
+              <Redo2 />
+              <span className="btnLabel">Redo</span>
+            </button>
+          )}
+          <button
+            className="barIcon"
+            aria-label="Help and privacy"
+            onClick={() => setHelpOpen(true)}
+          >
+            <HelpCircle />
+            <span className="btnLabel">Help</span>
+          </button>
           <button onClick={clear}>
             <Trash2 />
-            Clear session
+            <span className="btnLabel">Clear session</span>
           </button>
         </div>
       </header>
@@ -390,6 +661,9 @@ function App() {
             error,
             configured,
             modelName,
+            secondaryProvider,
+            allowFallback,
+            onToggleFallback: setAllowFallback,
             offline,
           }}
           back={
@@ -435,16 +709,6 @@ function App() {
                 <button onClick={() => collapse(!hide)}>
                   {hide ? "Show source" : "Hide source"}
                 </button>
-                {!hide && (
-                  <input
-                    aria-label="Source panel width"
-                    type="range"
-                    min="25"
-                    max="38"
-                    value={width}
-                    onChange={(e) => resize(+e.target.value)}
-                  />
-                )}
               </div>
             )}
             <span className="grow" />
@@ -465,6 +729,7 @@ function App() {
             />
           )}
           <Tabs.Root
+            ref={layoutRef}
             value={tab}
             onValueChange={view}
             style={{ "--sourceWidth": width + "%" } as React.CSSProperties}
@@ -490,11 +755,33 @@ function App() {
                 actions={actions}
               />
             </Tabs.Content>
+            {!hide && ["Workspace", "Requirements"].includes(page) && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize source panel"
+                aria-valuemin={22}
+                aria-valuemax={45}
+                aria-valuenow={width}
+                tabIndex={0}
+                className="splitter"
+                onPointerDown={startResize}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    resize((w) => Math.max(22, w - 2));
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    resize((w) => Math.min(45, w + 2));
+                  }
+                }}
+              />
+            )}
             <Tabs.Content value="Review" forceMount className="pane review">
               <ReviewPane actions={actions} />
             </Tabs.Content>
             <Tabs.Content value="Output" forceMount className="pane output">
-              <Inspector {...actions} />
+              <Inspector {...actions} openPage={route} />
               <Outputs {...actions} />
             </Tabs.Content>
           </Tabs.Root>
@@ -522,6 +809,58 @@ function App() {
         />
         <button onClick={() => dialog.current?.close()}>Close</button>
       </dialog>
+      <ProjectsDialog
+        open={projectsOpen}
+        onClose={() => setProjectsOpen(false)}
+        projects={projects}
+        currentId={projectId}
+        canSave={Boolean(text || mode)}
+        onSave={saveCurrentProject}
+        onOpen={restoreProject}
+        onRename={(id, nextName) => {
+          const res = renameSavedProject(id, nextName);
+          if (!res.ok) return res.error;
+          setProjects(res.projects);
+          if (id === projectId) rename(nextName);
+          return null;
+        }}
+        onDuplicate={(id) => {
+          const res = duplicateSavedProject(id);
+          if (!res.ok) return res.error;
+          setProjects(res.projects);
+          return null;
+        }}
+        onDelete={(id) => {
+          const res = deleteSavedProject(id);
+          if (!res.ok) return res.error;
+          setProjects(res.projects);
+          return null;
+        }}
+        onClearAll={() => {
+          const res = clearAllProjects();
+          if (!res.ok) return res.error;
+          setProjects([]);
+          return null;
+        }}
+        onExportCurrent={exportCurrentJson}
+        onImport={restoreProject}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={commands}
+        onLoadSample={(label, value) => {
+          if (
+            (text || mode) &&
+            !confirm(`Replace current text with "${label}" sample?`)
+          )
+            return;
+          update(value);
+          edit(true);
+          tell("Loaded sample: " + label);
+        }}
+      />
+      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   );
 }

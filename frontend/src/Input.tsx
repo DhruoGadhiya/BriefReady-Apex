@@ -12,7 +12,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { mask } from "./privacy";
-const samples = [
+export const samples = [
   [
     "Restaurant",
     "Build a restaurant website with a menu and table reservations. We provide images. No delivery at launch.",
@@ -74,6 +74,9 @@ export function Input({
   error,
   configured,
   modelName,
+  secondaryProvider,
+  allowFallback,
+  onToggleFallback,
   offline,
 }: {
   text: string;
@@ -86,6 +89,9 @@ export function Input({
   error: string;
   configured?: boolean;
   modelName?: string;
+  secondaryProvider?: string;
+  allowFallback?: boolean;
+  onToggleFallback?: (v: boolean) => void;
   offline: boolean;
 }) {
   const [enable, toggle] = useState(true),
@@ -257,6 +263,16 @@ export function Input({
               Gemini AI is ready on this server
               {modelName && modelName !== "custom" ? ` (${modelName})` : ""}.
             </p>
+          )}
+          {!offline && secondaryProvider && onToggleFallback && (
+            <label className="switch fallbackOpt">
+              <input
+                type="checkbox"
+                checked={Boolean(allowFallback)}
+                onChange={(e) => onToggleFallback(e.target.checked)}
+              />
+              Allow masked fallback to {secondaryProvider} only if Gemini fails
+            </label>
           )}
           {!busy && !error && (offline || configured === false) && (
             <p className="note">

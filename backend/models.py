@@ -20,6 +20,7 @@ class Audit(BaseModel):
     source_revision: int = Field(ge=0)
     source_id: str = Field(pattern=r"^[\w-]{1,80}$")
     text: str = Field(min_length=1, max_length=12000)
+    allow_fallback: bool = False
 
 
 class Evidence(BaseModel):

@@ -16,6 +16,8 @@ import { anchor, uid, verified, finding } from "./core";
 import { fromEvidence, approveReply, replyChanges } from "./analysis";
 import { segmentSpans } from "./privacy";
 import { categories, states, type Finding, type Evidence } from "./schema";
+import { reqCode } from "./storage";
+import { subtypeTag } from "./hints";
 type Props = Actions & {
   selected: string;
   fix: string;
@@ -502,9 +504,19 @@ export function ReviewPane({ actions }: { actions: Props }) {
                 ) : (
                   <Badge status={f.status} />
                 )}
+                <span className="reqId">{reqCode(state.codes, f.id)}</span>
                 {f.category}
+                {subtypeTag(f) && (
+                  <span className="subTag">{subtypeTag(f)}</span>
+                )}
                 {f.status === "confirmed" && f.polarity === "exclude" && (
                   <strong>Excluded</strong>
+                )}
+                {f.conflict_group && <strong>Conflict</strong>}
+                {(f.evidence_state === "ambiguous" ||
+                  f.evidence_state === "stale" ||
+                  f.edited_by_user) && (
+                  <span className="reviewPill">Needs review</span>
                 )}
               </span>
               <strong>{f.statement}</strong>

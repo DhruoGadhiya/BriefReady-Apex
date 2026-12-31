@@ -54,10 +54,12 @@ export type Review = {
   edits: Record<string, Edit>;
   order: string[];
   replies: Record<string, string>;
+  codes?: Record<string, string>;
 };
 export const blank = (): Review => ({
   items: [],
   edits: {},
   order: [],
   replies: {},
+  codes: {},
 });

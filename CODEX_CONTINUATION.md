@@ -6,7 +6,8 @@ Public [repo](https://github.com/DhruoGadhiya/BriefReady-Apex) on `main`. Use `g
 
 - **Live AI app (Render free tier)**: https://briefready-apex.onrender.com/ — `GET /api/health` returned HTTP 200 (`version: "2.0"`, `model: "gemini-3.5-flash-lite"`, `release: "6d3c42ec"`, `model_configured: true`). `POST /api/analyse` on the salon sample returned HTTP 200 (`mode: "ai"`, `completeness: "complete"`, `rejected_count: 0`, 7 verified records).
 - **Browser-only backup (GitHub Pages)**: https://dhruogadhiya.github.io/BriefReady-Apex/ (`cf6fb2c`, HTTP 200).
-- **Local checks (latest pass)**: 27 passed (`pytest backend -q`), `tsc --noEmit` passed, `eslint src tests` passed, 28 passed (`vitest run src`), `vite build` passed. `ruff` is not installed in this local environment.
+- **Local checks (latest pass)**: 29 passed (`pytest backend -q`), `tsc --noEmit` passed, `eslint src tests` passed, 33 passed (`vitest run src`), `vite build` passed (`134.70 kB` gzipped JS). Local Edge Playwright checks (`round2.cjs` + new-feature walkthrough) passed. `ruff` is not installed in this local environment.
+- **Features added since `f27cf5c`**: opt-in local saved projects (`ProjectsDialog` with Save/Open/Rename/Duplicate/Delete/Export/validated JSON Import), Undo + Redo (`Ctrl+Shift+Z` / `Ctrl+Y`), `Ctrl/Cmd+K` Command Palette, Help & Privacy dialog, keyboard/pointer drag-to-resize desktop splitter, `Next actions` Inspector card, stable sequential `REQ-001` IDs, secondary subtype tags, `Needs review` pill, ambiguity reason explanations, `Dependencies and blockers` register, bounded transient `502`/`503`/transport retry, and opt-in Groq secondary fallback (`GROQ_API_KEY`, disabled by default).
 
 ## Architecture and reserved Round 3 work
 

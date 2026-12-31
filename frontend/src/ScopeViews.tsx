@@ -11,6 +11,8 @@ import {
   projectBrief,
 } from "./scope";
 import { verified } from "./core";
+import { reqCode } from "./storage";
+import { ambiguityReason, dependencyRows, subtypeTag } from "./hints";
 
 type Props = Actions & {
   name: string;
@@ -23,14 +25,69 @@ export function Inspector({
   selected,
   change,
   jump,
-}: Actions & { selected: string }) {
-  const row = live(state).find((f) => f.id === selected);
-  const q = questions(state).find((q) => q.rows.includes(row!));
+  openPage,
+}: Actions & { selected: string; openPage?: (p: string) => void }) {
+  const rows = live(state);
+  const row = rows.find((f) => f.id === selected);
+  const qs = questions(state);
+  const q = qs.find((q) => q.rows.includes(row!));
   const links = row ? related(state, row) : [];
-  return row ? (
+  const pendingVerified = rows.filter(
+    (f) => verified(f) && f.approval === "pending",
+  );
+  const blockers = qs.filter((item) => item.priority === 0);
+  const ambReason =
+    row && row.status !== "confirmed" ? ambiguityReason(row.statement) : null;
+  if (!row) {
+    return (
+      <section className="inspector nextActions">
+        <b>Next actions</b>
+        {!rows.length ? (
+          <p>Select a phrase in Source or add a requirement to begin review.</p>
+        ) : (
+          <>
+            <p>
+              {blockers.length > 0
+                ? `${blockers.length} critical blocker${blockers.length === 1 ? " needs" : "s need"} a decision before quoting.`
+                : pendingVerified.length > 0
+                  ? `${pendingVerified.length} verified item${pendingVerified.length === 1 ? " is" : "s are"} awaiting your approval.`
+                  : qs.length > 0
+                    ? `${qs.length} open question${qs.length === 1 ? "" : "s"} remain before finalizing scope.`
+                    : "All current requirements are reviewed. Open Final Brief to export."}
+            </p>
+            <div className="row">
+              {blockers[0] && (
+                <button onClick={() => jump(blockers[0].rows[0].id)}>
+                  Review blocker
+                </button>
+              )}
+              {!blockers[0] && pendingVerified[0] && (
+                <button onClick={() => jump(pendingVerified[0].id)}>
+                  Next approval
+                </button>
+              )}
+              {openPage && qs.length > 0 && (
+                <button onClick={() => openPage("Clarifications")}>
+                  Clarifications ({qs.length})
+                </button>
+              )}
+              {openPage && (
+                <button onClick={() => openPage("Final Brief")}>
+                  Final Brief
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    );
+  }
+  const subtype = subtypeTag(row);
+  return (
     <section className="inspector">
       <b>
-        REQ-{row.id.slice(0, 8)} · {row.category}
+        {reqCode(state.codes, row.id)} · {row.category}
+        {subtype ? ` · ${subtype}` : ""}
       </b>
       <p>
         {row.conflict_group
@@ -47,6 +104,7 @@ export function Inspector({
                     ? "Explicitly excluded from scope."
                     : "Direct statement in the supplied text."}
       </p>
+      {ambReason && <p className="ambHint">Why unclear: {ambReason}</p>}
       {row.quantity && row.category === "Commercial" && (
         <p>
           Amount · {row.quantity}
@@ -76,7 +134,7 @@ export function Inspector({
           <summary>Related decisions ({links.length})</summary>
           {links.map((f) => (
             <button key={f.id} onClick={() => jump(f.id)}>
-              {f.statement}
+              {reqCode(state.codes, f.id)} · {f.statement}
             </button>
           ))}
         </details>
@@ -99,7 +157,7 @@ export function Inspector({
         </button>
       )}
     </section>
-  ) : null;
+  );
 }
 function save(body: string, file: string) {
   const url = URL.createObjectURL(
@@ -365,13 +423,43 @@ export function Scope({
           .filter((f) => f.polarity === "exclude")
           .map((f) => (
             <button key={f.id} onClick={() => jump(f.id, true)}>
-              {f.statement} · {f.phase} {f.category} ·{" "}
-              {f.conflict_group ? "Conflict" : f.status} · {f.approval}
+              {reqCode(state.codes, f.id)} · {f.statement} · {f.phase}{" "}
+              {f.category} · {f.conflict_group ? "Conflict" : f.status} ·{" "}
+              {f.approval}
             </button>
           ))
       ) : (
         <p className="empty">No explicit exclusions recorded yet.</p>
       )}
+      <h3>Dependencies and blockers</h3>
+      {(() => {
+        const deps = dependencyRows(state);
+        if (!deps.length) {
+          return (
+            <p className="empty">No linked blockers or dependencies found.</p>
+          );
+        }
+        return deps.map((d) => (
+          <div className="decision depRow" key={d.blocker.id}>
+            <div className="row">
+              <span className={"depKind " + d.kind}>
+                {d.kind === "verified" ? "Verified" : "Suggested"}
+              </span>
+              <b>
+                {reqCode(state.codes, d.blocker.id)} · {d.blocker.statement}
+              </b>
+            </div>
+            <p>{d.reason}</p>
+            <div className="row">
+              {d.targets.map((t) => (
+                <button key={t.id} onClick={() => jump(t.id)}>
+                  Affects {reqCode(state.codes, t.id)}: {t.statement}
+                </button>
+              ))}
+            </div>
+          </div>
+        ));
+      })()}
       <h3>Before and after</h3>
       <details>
         <summary>Original request and initial findings</summary>

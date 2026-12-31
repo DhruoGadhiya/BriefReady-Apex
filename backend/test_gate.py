@@ -48,7 +48,10 @@ def test_interaction_transport(client, monkeypatch, status):
     )
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     r = client.post("/api/analyse", json=req("Booking").model_dump())
-    assert len(calls) == 1 and r.status_code == (502 if status == 403 else status)
+    expected_calls = 2 if status == 503 else 1
+    assert len(calls) == expected_calls and r.status_code == (
+        502 if status == 403 else status
+    )
     assert "private" not in r.text
     if status == 200:
         assert r.json()["records"][0]["statement"] == "Booking"
@@ -266,3 +269,82 @@ def test_origin_normalization():
     assert main.parse_origins(
         " https://a.example/ , https://b.example ", " https://self.example/ "
     ) == ["https://a.example", "https://b.example", "https://self.example"]
+
+
+def test_transient_503_retries_once(client, monkeypatch):
+    calls = []
+
+    async def fake_sleep(_):
+        return None
+
+    async def post(self, url, headers, json):
+        calls.append(url)
+        if len(calls) == 1:
+            return httpx.Response(503, json={"message": "busy"})
+        return httpx.Response(
+            200,
+            json={
+                "status": "completed",
+                "steps": [
+                    {
+                        "type": "model_output",
+                        "content": [
+                            {"type": "text", "text": json_lib.dumps([item("Booking")])}
+                        ],
+                    }
+                ],
+            },
+        )
+
+    import json as json_lib
+
+    monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    r = client.post("/api/analyse", json=req("Booking").model_dump())
+    assert r.status_code == 200
+    assert len(calls) == 2
+    assert r.json()["records"][0]["statement"] == "Booking"
+
+
+def test_opt_in_groq_fallback(client, monkeypatch):
+    calls = []
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test")
+
+    async def fake_sleep(_):
+        return None
+
+    async def post(self, url, headers, json):
+        calls.append(url)
+        if "googleapis" in url:
+            return httpx.Response(503, json={"message": "down"})
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json_lib.dumps({"records": [item("Booking")]})
+                        }
+                    }
+                ]
+            },
+        )
+
+    import json as json_lib
+
+    monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    assert client.get("/api/health").json()["secondary_configured"] is True
+
+    denied = client.post("/api/analyse", json=req("Booking").model_dump())
+    assert denied.status_code == 503
+    assert all("groq" not in u for u in calls)
+
+    calls.clear()
+    allowed_res = client.post(
+        "/api/analyse", json=req("Booking").model_dump() | {"allow_fallback": True}
+    )
+    assert allowed_res.status_code == 200
+    assert allowed_res.json()["model"].startswith("groq:")
+    assert any("groq" in u for u in calls)
+    assert allowed_res.json()["records"][0]["statement"] == "Booking"

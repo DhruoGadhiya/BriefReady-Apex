@@ -46,8 +46,18 @@ ORIGINS = parse_origins(
 events = deque()
 
 
+GROQ_MODEL = (
+    os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+    or "llama-3.3-70b-versatile"
+)
+
+
 def gemini_key():
     return os.getenv("GEMINI_API_KEY", "").strip()
+
+
+def groq_key():
+    return os.getenv("GROQ_API_KEY", "").strip()
 
 
 def problem(code, message, status=400):
@@ -91,6 +101,8 @@ def health():
         else "custom",
         "release": os.getenv("RENDER_GIT_COMMIT", "local")[:8],
         "model_configured": bool(gemini_key()),
+        "secondary_configured": bool(groq_key()),
+        "secondary_provider": "groq" if groq_key() else "",
     }
 
 
@@ -111,45 +123,103 @@ async def extract(text):
     for field in schema["properties"].values():
         field.pop("minLength", None)
         field.pop("maxLength", None)
-    async with httpx.AsyncClient(timeout=httpx.Timeout(50, connect=10)) as client:
+    started = time.monotonic()
+    for attempt in range(2):
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(50, connect=10)
+            ) as client:
+                response = await client.post(
+                    "https://generativelanguage.googleapis.com/v1beta/interactions",
+                    headers={
+                        "x-goog-api-key": gemini_key(),
+                        "Api-Revision": "2026-05-20",
+                    },
+                    json={
+                        "model": MODEL,
+                        "system_instruction": INSTRUCTION,
+                        "input": json.dumps(
+                            {"untrusted_request": text}, ensure_ascii=False
+                        ),
+                        "store": False,
+                        "generation_config": {
+                            "thinking_level": "minimal"
+                            if MODEL == "gemini-3.5-flash-lite"
+                            else "low"
+                        },
+                        "response_format": {
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": {"type": "array", "items": schema},
+                        },
+                    },
+                )
+                if not response.is_success:
+                    raise ProviderError(response)
+                result = response.json()
+                if result.get("status") != "completed":
+                    raise ValueError("Incomplete response")
+                payload = "".join(
+                    part["text"]
+                    for step in result.get("steps", [])
+                    if step.get("type") == "model_output"
+                    for part in step.get("content", [])
+                    if part.get("type") == "text"
+                ).strip()
+                if payload.startswith("```") and payload.endswith("```"):
+                    payload = payload[3:-3].removeprefix("json").strip()
+                return json.loads(payload)
+        except ProviderError as exc:
+            if (
+                attempt == 0
+                and exc.status_code in (502, 503)
+                and time.monotonic() - started < 15
+            ):
+                await asyncio.sleep(1.0)
+                continue
+            raise
+        except httpx.TransportError:
+            if attempt == 0 and time.monotonic() - started < 15:
+                await asyncio.sleep(1.0)
+                continue
+            raise
+
+
+async def extract_groq(text):
+    prompt = (
+        INSTRUCTION
+        + ' Return a JSON object {"records": [...]} where each record has keys '
+        "category, quote, prefix, suffix, statement. category must be one of "
+        "Objective, Deliverables, Features, Content, Design, Timeline, Commercial, Acceptance."
+    )
+    async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=10)) as client:
         response = await client.post(
-            "https://generativelanguage.googleapis.com/v1beta/interactions",
-            headers={
-                "x-goog-api-key": gemini_key(),
-                "Api-Revision": "2026-05-20",
-            },
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {groq_key()}"},
             json={
-                "model": MODEL,
-                "system_instruction": INSTRUCTION,
-                "input": json.dumps({"untrusted_request": text}, ensure_ascii=False),
-                "store": False,
-                "generation_config": {
-                    "thinking_level": "minimal"
-                    if MODEL == "gemini-3.5-flash-lite"
-                    else "low"
-                },
-                "response_format": {
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": {"type": "array", "items": schema},
-                },
+                "model": GROQ_MODEL,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": prompt},
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"untrusted_request": text}, ensure_ascii=False
+                        ),
+                    },
+                ],
             },
         )
         if not response.is_success:
             raise ProviderError(response)
-        result = response.json()
-        if result.get("status") != "completed":
-            raise ValueError("Incomplete response")
-        payload = "".join(
-            part["text"]
-            for step in result.get("steps", [])
-            if step.get("type") == "model_output"
-            for part in step.get("content", [])
-            if part.get("type") == "text"
-        ).strip()
-        if payload.startswith("```") and payload.endswith("```"):
-            payload = payload[3:-3].removeprefix("json").strip()
-        return json.loads(payload)
+        content = response.json()["choices"][0]["message"]["content"].strip()
+        if content.startswith("```") and content.endswith("```"):
+            content = content[3:-3].removeprefix("json").strip()
+        parsed = json.loads(content)
+        if isinstance(parsed, dict):
+            return parsed.get("records", [])
+        return parsed
 
 
 @app.post("/api/analyse", response_model=Result)
@@ -176,15 +246,33 @@ async def analyse(request: Request):
         return problem("invalid_input", "Check the request fields.")
     except (ValueError, TimeoutError):
         return problem("invalid_input", "Paste a project request.")
-    if not gemini_key():
+    if not gemini_key() and not (audit.allow_fallback and groq_key()):
         return problem(
             "not_configured", "The server has no Gemini key. Use local review.", 503
         )
     try:
         stage = "provider"
-        raw = await asyncio.wait_for(extract(audit.text), 60)
+        used_model = MODEL
+        if gemini_key():
+            try:
+                raw = await asyncio.wait_for(extract(audit.text), 60)
+            except Exception as primary_exc:
+                status = getattr(primary_exc, "status_code", None) or getattr(
+                    primary_exc, "code", None
+                )
+                transient = (
+                    isinstance(primary_exc, (TimeoutError, httpx.TransportError))
+                    or status in (429, 500, 502, 503, 504)
+                )
+                if not (audit.allow_fallback and groq_key() and transient):
+                    raise
+                raw = await asyncio.wait_for(extract_groq(audit.text), 35)
+                used_model = f"groq:{GROQ_MODEL}"
+        else:
+            raw = await asyncio.wait_for(extract_groq(audit.text), 35)
+            used_model = f"groq:{GROQ_MODEL}"
         stage = "verification"
-        return verify(audit, raw, MODEL)
+        return verify(audit, raw, used_model)
     except (ValueError, TypeError):
         return problem(
             "upstream_invalid", "Gemini returned an unreadable response.", 502
