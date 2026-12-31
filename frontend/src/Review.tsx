@@ -1,0 +1,105 @@
+import {useRef,useState} from 'react'
+import {ArrowRight,Check,CheckCheck,CircleCheck,CircleDashed,CircleHelp,FilePenLine,Plus,Quote,Undo2} from 'lucide-react'
+import type {Actions} from './Outputs'
+import {anchor,uid,verified,finding} from './core'
+import {fromEvidence,approveReply,replyChanges} from './analysis'
+import {segmentSpans} from './privacy'
+import {categories,states,type Finding,type Evidence} from './schema'
+type Props=Actions & {selected:string,fix:string,setFix:(s:string)=>void}
+function Badge({status}:{status:Finding['status']}){
+ const Icon={confirmed:CircleCheck,unclear:CircleHelp,missing:CircleDashed}[status]
+ return <span className={'badge '+status}><Icon/>{status}</span>
+}
+function Options({f,patch}:{f:Finding,patch:(p:Partial<Finding>)=>void}){
+ return <div className="grid grid-cols-2 gap-2">
+ {(['category','status','actor','polarity'] as const).map(k=>
+ <label key={k}>{k==='actor'?'Owner':k}<select value={f[k]} onChange={e=>patch({[k]:e.target.value})}>
+ {({category:categories,status:states,actor:['unknown','client','builder'],polarity:['include','exclude']})[k].map(v=><option value={v} key={v}>{v}</option>)}</select></label>)}
+ </div>
+}
+export function Source({text,manual,edit,actions}:{text:string,manual:boolean,edit:()=>void,actions:Props}){
+ const {state,change,selected,jump,fix,setFix}=actions
+ const box=useRef<HTMLTextAreaElement>(null)
+ const [error,warn]=useState(''),[choices,choose]=useState<string[]>([])
+ const target=state.items.find(f=>f.id===fix)
+ function add(){
+   const b=box.current!,e=anchor(text,b.selectionStart,b.selectionEnd)
+   if(!e.quote.trim()){warn('Select words in the original request first.');return}
+   const row=fromEvidence(e,target?{id:target.id,category:target.category}:undefined)
+   change({...state,items:target?state.items.map(x=>x===target?row:x):[...state.items,row]},target?'Evidence replaced':'Selection added')
+   setFix('');warn('');jump(row.id)
+ }
+ return <><div className="paneTitle"><h2>Original request</h2><button onClick={edit}><FilePenLine/>Edit</button></div>
+ <div className="legend">{states.slice(0,2).map(s=><Badge key={s} status={s}/>)}</div>
+ {Object.entries({original:text,...state.replies}).map(([key,value],i)=><div key={key}>
+ {i>0&&<h3>Client reply {i}</h3>}
+ <div className="sourceText">{segmentSpans(value,state.items,key).map(seg=>{
+  const active=seg.ids.includes(selected),f=state.items.find(x=>x.id===(active?selected:seg.ids[0]))
+  return f?<mark key={seg.start} data-ids={seg.ids.join(' ')} role="button" tabIndex={0} className={f.status+(active?' current':'')} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}}} onClick={()=>{if(seg.ids.length>1)choose(seg.ids);else jump(f.id)}}>{seg.text}</mark>:seg.text
+ })}</div></div>)}
+ {!!choices.length&&<div className="note">Choose a finding{state.items.filter(r=>choices.includes(r.id)).map(r=><button key={r.id} onClick={()=>{choose([]);jump(r.id)}}>{r.category} · {r.statement}</button>)}</div>}
+ {fix||manual&&!state.items.length?<div className="note">
+ <label>{target?'Replace supporting quote':'Select source text'}<textarea ref={box} aria-label="Select source text" readOnly value={text} rows={6}/></label>
+ <p>Highlight a phrase with your mouse, touch or Shift + arrows.</p>{error&&<p role="alert">{error}</p>}
+ <div className="row"><button className="primary" onClick={add}>{target?'Replace quote':'Add selection'}</button>{!!fix&&<button onClick={()=>{setFix('');warn('')}}>Cancel</button>}</div></div>
+ :<button onClick={()=>setFix('new')}><Plus/>Select a phrase</button>}
+ <p className="hint">Choose a highlight to inspect its finding. Missing decisions have no source quote.</p></>
+}
+function Reply({f,state,change}:{f:Finding}&Actions){
+ const [reply,set]=useState(''),[selection,select]=useState<Evidence>()
+ const id=useRef(uid())
+ const check=selection&&replyChanges(state.items,f,selection)
+ return <details><summary>Attach client reply</summary>
+ <label>Paste a reply, then select the answer<textarea rows={3} value={reply} onChange={e=>{set(e.target.value);select(undefined)}} onSelect={e=>{const b=e.currentTarget;const ev=anchor(reply,b.selectionStart,b.selectionEnd,id.current);select(ev.quote.trim()?ev:undefined)}}/></label>
+ {selection&&check&&<>
+ <p>Selected answer · {selection.quote}</p>
+ {!!check.clashes.length&&<div className="warn" role="alert">Scope change — the earlier decision stands until you approve this change.{check.clashes.map(r=><blockquote key={r.id}>{r.statement}</blockquote>)}<blockquote>{selection.quote}</blockquote></div>}
+ <button onClick={()=>{change(approveReply(state,f,selection,reply),'Reply attached');set('');select(undefined);id.current=uid()}}>{check.clashes.length?'Approve scope change':verified(check.answer)?'Approve reply':'Keep as unclear'}</button></>}</details>
+}
+export function ReviewPane({actions}:{actions:Props}){
+ const {state,change,selected,jump,setFix}=actions
+ const [proposal,set]=useState(''),[kind,setKind]=useState<'missing'|'confirmed'>('missing')
+ const active=state.items.filter(f=>f.approval!=='rejected')
+ const sorted=states.flatMap(s=>active.filter(f=>f.status===s))
+ const waiting=sorted.filter(f=>f.approval==='pending')
+ const bulk=waiting.filter(verified)
+ const rejected=state.items.filter(r=>r.approval==='rejected')
+ function move(rows:Finding[],d=1){if(rows.length){const i=rows.findIndex(r=>r.id===selected);jump(rows[(i+d+rows.length)%rows.length].id)}}
+ function replace(f:Finding,p:Partial<Finding>,msg='Finding updated'){
+   change({...state,items:state.items.map(x=>x===f?{...x,approval:'pending',...p}:x)},msg)
+ }
+ return <><div className="paneTitle"><h2>Requirement review</h2>{!!waiting.length&&<button onClick={()=>move(waiting)}>Next unresolved<ArrowRight/></button>}</div>
+ <div className="legend">{states.map(s=><div key={s}><Badge status={s}/> <b>{active.filter(x=>x.status===s).length}</b></div>)}</div>
+ {!!bulk.length&&<button className="wide" onClick={()=>change({...state,items:state.items.map(f=>bulk.includes(f)?{...f,approval:'approved'}:f)},'Verified items approved')}><CheckCheck/>Approve all verified ({bulk.length})</button>}
+ {!active.length&&<p className="empty">No project requirements found yet. Select a phrase in Source, or add a decision below.</p>}
+ {sorted.map(f=>{
+ const open=selected===f.id
+ const proposal=f.provenance==='builder'&&f.status==='confirmed'
+ return <article id={'f-'+f.id} className={f.status+(open?' selected':'')} key={f.id}>
+ <button className="finding" aria-expanded={open} onKeyDown={e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();move(sorted,e.key==='ArrowDown'?1:-1)}}} onClick={()=>jump(open?'':f.id)}>
+ <span className="row"><Badge status={f.status}/>{f.category}{f.polarity==='exclude'&&<strong>Excluded</strong>}</span>
+ <strong>{f.statement}</strong>
+ <small>{f.approval==='approved'?<><Check/>Approved</>:verified(f)?'Awaiting your approval':f.conflict_group?'Conflict · review both statements':f.condition?'Conditional · needs clarification':f.evidence_state==='ambiguous'||f.evidence_state==='stale'?'Evidence '+f.evidence_state:proposal?'Proposal':f.status==='unclear'?'Needs clarification':'To be confirmed'}{f.actor!=='unknown'?' · '+f.actor:''}{f.provenance==='client_reply'?' · Client reply':''}</small>
+ </button>
+ {verified(f)&&f.approval==='pending'&&<button className="approve" onClick={()=>replace(f,{approval:'approved'},'Approved')}><Check/>Approve</button>}
+ {open&&<div className="inside">
+ {f.evidence.map(e=><button className="quote" key={e.start} onClick={()=>jump(f.id,true)}><Quote/>{e.quote}</button>)}
+ {f.conflict_group&&state.items.filter(x=>x.id!==f.id&&x.conflict_group===f.conflict_group).map(x=><blockquote key={x.id}>Conflicts with “{x.statement}”</blockquote>)}
+ {f.condition&&<p>Condition · {f.condition}</p>}
+ {f.edited_by_user&&<p className="warn">Your wording — not checked against the client's words</p>}
+ <label>Finding<textarea value={f.statement} rows={2} onChange={e=>replace(f,{statement:e.target.value,provenance:'builder',edited_by_user:true},'edit:row'+f.id)}/></label>
+ <Options f={f} patch={p=>replace(f,{...p,...(p.status==='missing'?{evidence:[],evidence_state:'none',provenance:'builder'}:{}),...(p.status==='confirmed'&&(f.conflict_group||f.condition||!f.evidence.length)?{provenance:'builder',edited_by_user:true}:{})})}/>
+ <div className="row">
+ {proposal&&f.approval==='pending'&&f.statement.trim()&&<button onClick={()=>replace(f,{approval:'approved'},'Proposal saved')}>Save as proposal</button>}
+ {f.approval==='approved'&&<button onClick={()=>replace(f,{})}>Reopen</button>}
+ <button onClick={()=>setFix(f.id)}>Fix source</button>
+ <button onClick={()=>replace(f,{approval:'rejected'},'Finding rejected')}>Reject</button>
+ <button onClick={()=>change({...state,items:state.items.filter(r=>r!==f)},'Finding removed')}>Remove</button></div>
+ <Reply key={f.id} f={f} {...actions}/>
+ </div>}</article>})}
+ <details><summary>Add decision or proposal</summary><label>Type<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="missing">Missing decision</option><option value="confirmed">Builder proposal</option></select></label>
+ <label>Details<textarea value={proposal} onChange={e=>set(e.target.value)}/></label>
+ {proposal.trim()&&<button onClick={()=>{const row=finding(undefined,{status:kind,statement:proposal,approval:kind==='confirmed'?'approved':'pending',edited_by_user:true});change({...state,items:[...state.items,row]},'Added');set('');jump(row.id)}}>Add to review</button>}</details>
+ {!!rejected.length&&<details><summary>Rejected or superseded ({rejected.length})</summary>{rejected.map(r=><p key={r.id}>{r.statement} <button onClick={()=>replace(r,{})}><Undo2/>Restore</button></p>)}</details>}
+ </>
+}
