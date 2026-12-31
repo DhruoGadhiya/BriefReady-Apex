@@ -156,9 +156,10 @@ export function Source({
         </button>
       </div>
       <div className="legend">
-        {states.slice(0, 2).map((s) => (
-          <Badge key={s} status={s} />
-        ))}
+        <Badge status="confirmed" />
+        <span className="statePill excluded">Excluded</span>
+        <span className="statePill conflict">Blocker</span>
+        <Badge status="unclear" />
         <span className={"ambSummary" + (openAmbiguities === 0 ? " done" : "")}>
           {openAmbiguities} open · {resolvedAmbiguities} resolved
         </span>
@@ -199,13 +200,39 @@ export function Source({
                   f = state.items.find(
                     (x) => x.id === (active ? selected : seg.ids[0]),
                   );
+                const markKind = !f
+                  ? ""
+                  : f.conflict_group || f.condition
+                    ? "blocker"
+                    : f.status === "unclear"
+                      ? ["Design"].includes(f.category) ||
+                        /\b(?:maybe|might|later|optional|perhaps|if possible|shayad|baad mein)\b/i.test(
+                          f.statement,
+                        )
+                        ? "pref"
+                        : "unclear"
+                      : f.polarity === "exclude"
+                        ? "excluded"
+                        : f.status;
+                const markTitle = !f
+                  ? undefined
+                  : markKind === "blocker"
+                    ? "Blocker or condition — resolve before quoting"
+                    : markKind === "excluded"
+                      ? "Explicitly excluded from scope"
+                      : markKind === "pref"
+                        ? "Preference or tentative wording"
+                        : markKind === "unclear"
+                          ? "Unclear — clarification needed"
+                          : "Confirmed quote";
                 return f ? (
                   <mark
                     key={seg.start}
                     data-ids={seg.ids.join(" ")}
                     role="button"
                     tabIndex={0}
-                    className={f.status + (active ? " current" : "")}
+                    title={markTitle}
+                    className={markKind + (active ? " current" : "")}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();

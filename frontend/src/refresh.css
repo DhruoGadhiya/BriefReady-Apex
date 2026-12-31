@@ -54,6 +54,21 @@ body mark.unclear {
   background: #fde68a;
   border-bottom: 2px dashed #b45309;
 }
+body mark.blocker {
+  background: #ffe4e6;
+  border-bottom: 2px dashed #be123c;
+}
+body mark.pref {
+  background: #fef9c3;
+  border-bottom: 2px dotted #a16207;
+}
+body mark.excluded {
+  background: #e2e8f0;
+  border-bottom: 2px solid #334155;
+  text-decoration: line-through;
+  text-decoration-color: #475569;
+  text-decoration-thickness: 1.5px;
+}
 body article {
   border-color: #e2e8f0;
   border-left-color: #10b981;
@@ -98,6 +113,7 @@ body .eyebrow:before {
   font-size: 13px;
   background: transparent;
   color: #475569;
+  transition: none;
 }
 .modeToggle button[aria-pressed="true"] {
   background: #0f172a;
@@ -142,7 +158,7 @@ body .eyebrow:before {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.clarifyBar progress {
+.sheet .clarifyBar progress {
   width: 100%;
   height: 8px;
   border: 0;
@@ -153,17 +169,25 @@ body .eyebrow:before {
   -webkit-appearance: none;
   margin-top: 6px;
 }
-.clarifyBar progress::-webkit-progress-bar {
+.sheet .clarifyBar progress::-webkit-progress-bar {
   background: #e2e8f0;
   border-radius: 999px;
 }
-.clarifyBar progress::-webkit-progress-value {
+.sheet .clarifyBar progress::-webkit-progress-value {
   background: #6366f1;
   border-radius: 999px;
 }
-.clarifyBar progress::-moz-progress-bar {
+.sheet .clarifyBar progress::-moz-progress-bar {
   background: #6366f1;
   border-radius: 999px;
+}
+@media (min-width: 768px) {
+  body .toast {
+    left: auto;
+    right: 20px;
+    bottom: 20px;
+    transform: none;
+  }
 }
 .expertMeta {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
