@@ -53,9 +53,9 @@ test("selection by keyboard, manual clipboard recovery and undo", async ({
   await page.getByRole("button", { name: "Review manually" }).press("Enter");
   const b = page.getByLabel("Select source text");
   await b.focus();
-  await b.press("Control+Home");
-  await b.press("Control+Shift+End");
-  await b.press("Tab");
+  await page.keyboard.press("Control+a");
+  await expect(b).toHaveJSProperty("selectionEnd", 12);
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await page
     .getByRole("button", { name: "Approve", exact: true })
