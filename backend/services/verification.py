@@ -6,7 +6,9 @@ from uuid import uuid4
 from pydantic import ValidationError
 from schemas.requests import Audit, Candidate
 from schemas.responses import Evidence, Record, Result
+
 from services.conflicts import detect_conflicts
+from services.meaning import MONEY, counts, money
 
 NEG = r"\b(?:no|not|without|exclude[ds]?|never|omit|avoid|won't|don't|cannot|can't|isn't|mustn't|not required|nahi|nahin)\b"
 COND = r"\b(?:unless|if|only when|provided|subject to|depending on|once approved|after approval|agar)\b"
@@ -116,6 +118,12 @@ def inspect_candidate(c: Candidate, req: Audit) -> Record:
         or tentative
         or phase
         or owner
+        or any(
+            unit in q.lower() or (unit == "photo" and "image" in q.lower())
+            for unit, n in counts(context)
+            if (unit, n) not in counts(q)
+        )
+        or money(context)
         or has(DATE)
         or has(r"\d", context.replace(q, ""))
     ):
@@ -149,6 +157,18 @@ def inspect_candidate(c: Candidate, req: Audit) -> Record:
         r.quantity = str(int(short[1]) * 1000)
     if c.category == "Commercial" and has(r"budget", q):
         r.decision_key = "budget"
+    counted = counts(q)
+    amount_value = money(q) if c.category == "Commercial" else None
+    if amount_value:
+        r.quantity = format(amount_value[1], "f")
+    elif len(counted) == 1:
+        r.quantity = counted[0][1]
+    elif (
+        len(counted) > 1
+        or re.search(r"\[[A-Z]+_\d+\]", q)
+        or c.category != "Commercial"
+    ):
+        r.quantity = ""
     if owner:
         r.actor = (
             "client"
@@ -167,6 +187,11 @@ def inspect_candidate(c: Candidate, req: Audit) -> Record:
             q,
         )
         or mixed
+        or len(counted) > 1
+        or len(MONEY.findall(q)) > 1
+        or re.search(
+            r"\b\d+\s*(?:to|or|-)\s*\d+\s+(?:pages|screens|revisions)\b", q, re.IGNORECASE
+        )
         or "?" in context
         or has(r"\b(?:not sure|not yet|not decided|not clear|not certain|no idea)\b")
     )

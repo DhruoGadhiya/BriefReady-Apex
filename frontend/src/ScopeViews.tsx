@@ -1,3 +1,4 @@
+import { ReplyWarning, Hint } from "./ReviewTools";
 import { useState } from "react";
 import type { Actions } from "./Outputs";
 import type { Finding } from "./schema";
@@ -156,7 +157,8 @@ export function Inspector({
             id={row.id.slice(0, 12)} · key={row.decision_key}
           </span>
           <span>
-            actor={row.actor} · polarity={row.polarity} · source={row.provenance}
+            actor={row.actor} · polarity={row.polarity} · source=
+            {row.provenance}
           </span>
           {row.phase && <span>phase={row.phase}</span>}
           {row.quantity && <span>quantity={row.quantity}</span>}
@@ -245,7 +247,11 @@ export function Scope({
         <h2>Final brief</h2>
         <p>
           Check all manual edits before sharing. Downloads contain restored
-          details.
+          details.{" "}
+          <Hint label="About JSON exports">
+            Use Projects to export a restorable project. Final Brief JSON
+            contains only the handoff.
+          </Hint>
         </p>
         {edited && edited.base !== brief && (
           <div className="warn">
@@ -340,6 +346,7 @@ export function Scope({
             {target.statement} → {e.quote}
           </label>
         ))}
+        <ReplyWarning reply={reply} rows={rows} jump={jump} />
         {reply && !answers.length && (
           <p role="status">
             No unambiguous match. Attach the reply to an individual finding for
@@ -420,7 +427,7 @@ export function Scope({
         {qs.slice(0, all ? undefined : 5).map((q) => {
           const key = "q:" + q.key,
             links = related(state, q.rows[0]);
-          const impact = q.rows.length + links.length;
+          const impact = new Set([...q.rows, ...links].map((r) => r.id)).size;
           return (
             <div className="decision" key={key}>
               <div className="row">
@@ -428,7 +435,7 @@ export function Scope({
                   P{q.priority} · {q.why}
                 </strong>
                 <span className="impactChip">
-                  Clears {impact} item{impact === 1 ? "" : "s"}
+                  Affects {impact} item{impact === 1 ? "" : "s"}
                 </span>
               </div>
               <textarea
@@ -623,8 +630,7 @@ export function Scope({
               : old.statement !== f.statement || old.status !== f.status
                 ? "modified"
                 : "unchanged";
-          const mark =
-            kind === "added" ? "+" : kind === "modified" ? "~" : "=";
+          const mark = kind === "added" ? "+" : kind === "modified" ? "~" : "=";
           const label =
             f.provenance === "client_reply"
               ? "Client reply"

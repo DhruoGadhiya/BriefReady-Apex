@@ -39,6 +39,8 @@ import {
 } from "./storage";
 import "@fontsource-variable/source-sans-3";
 import "./style.css";
+import "./audit.css";
+import { ReviewNavigation, Comparison, Hint } from "./ReviewTools";
 const api = import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "";
 const offline = import.meta.env.VITE_STATIC === "true" && !api;
 function App() {
@@ -102,7 +104,10 @@ function App() {
           if (!x) return;
           configure(Boolean(x.model_configured));
           if (typeof x.model === "string") setModelName(x.model);
-          if (x.secondary_configured && typeof x.secondary_provider === "string")
+          if (
+            x.secondary_configured &&
+            typeof x.secondary_provider === "string"
+          )
             setSecondaryProvider(x.secondary_provider);
         })
         .catch(() => {});
@@ -136,6 +141,7 @@ function App() {
       !confirm("Clear the request, all edits, replies and undo history?")
     )
       return;
+    setAllowFallback(false);
     update("");
     setOriginal("");
     setMode(undefined);
@@ -347,7 +353,7 @@ function App() {
             source_id: "original",
             source_revision: rev,
             text: plan.text,
-            ...(allowFallback && secondaryProvider
+            ...(plan.automatic && allowFallback && secondaryProvider
               ? { allow_fallback: true }
               : {}),
           }),
@@ -362,6 +368,8 @@ function App() {
                 not_configured: "Gemini is not configured on the server.",
                 rate_limited: "Too many reviews. Try again in a minute.",
                 quota: "Gemini quota reached. Please try later.",
+                secondary_unavailable:
+                  "Neither provider could complete this request. Use limited or manual review.",
                 provider_unavailable:
                   "Gemini is temporarily unavailable. Try Limited review now or retry later.",
                 provider_network:
@@ -487,7 +495,12 @@ function App() {
     set({ ...state, items, codes: stableCodes(items, state.codes) });
     setOriginal(text);
     setMode(next);
-    notify(warning);
+    notify(
+      usedModel.startsWith("groq:")
+        ? "Gemini was unavailable. Groq processed the masked request. " +
+            warning
+        : warning,
+    );
     edit(false);
     view(next === manual ? "Source" : "Review");
     repair("");
@@ -538,20 +551,25 @@ function App() {
     },
   };
   const commands = [
-    ...["Workspace", "Requirements", "Clarifications", "Scope Review", "Final Brief"].map(
-      (t) => ({
-        id: "nav:" + t,
-        group: "Navigate",
-        label: "Open " + t,
-        run: () => {
-          if (mode) {
-            edit(false);
-            route(t);
-            if (t === "Requirements") view("Review");
-          } else tell("Analyse or review a request first");
-        },
-      }),
-    ),
+    ...[
+      "Workspace",
+      "Requirements",
+      "Clarifications",
+      "Scope Review",
+      "Final Brief",
+      "Compare expectations",
+    ].map((t) => ({
+      id: "nav:" + t,
+      group: "Navigate",
+      label: "Open " + t,
+      run: () => {
+        if (mode) {
+          edit(false);
+          route(t);
+          if (t === "Requirements") view("Review");
+        } else tell("Analyse or review a request first");
+      },
+    })),
     {
       id: "act:save",
       group: "Projects",
@@ -697,11 +715,12 @@ function App() {
           <button
             className="barIcon"
             aria-label="Command palette"
+            aria-keyshortcuts="Control+k Meta+k"
             title="Command palette (Ctrl+K)"
             onClick={() => setPaletteOpen(true)}
           >
             <Search />
-            <span className="btnLabel">Ctrl+K</span>
+            <span className="btnLabel">Command palette</span>
           </button>
           <button
             className="barIcon"
@@ -767,26 +786,13 @@ function App() {
         />
       ) : (
         <main className="workspace">
-          <nav className="scopeNav">
-            {[
-              "Workspace",
-              "Requirements",
-              "Clarifications",
-              "Scope Review",
-              "Final Brief",
-            ].map((t) => (
-              <button
-                key={t}
-                aria-current={page === t ? "page" : undefined}
-                onClick={() => {
-                  route(t);
-                  if (t === "Requirements") view("Review");
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </nav>
+          <ReviewNavigation
+            page={page}
+            go={(t) => {
+              route(t);
+              if (t === "Requirements") view("Review");
+            }}
+          />
           <div className="row mode">
             <span>{mode}</span>
             <button className="score" onClick={() => route("Scope Review")}>
@@ -794,6 +800,10 @@ function App() {
               {readiness(state).blockers.length} blocker
               {readiness(state).blockers.length === 1 ? "" : "s"}
             </button>
+            <Hint label="About readiness">
+              Readiness measures specified scope. Approval is separate. Open
+              Scope Review for weights and blockers.
+            </Hint>
             {["Workspace", "Requirements"].includes(page) && (
               <div className="sizing">
                 <button onClick={() => collapse(!hide)}>
@@ -801,17 +811,15 @@ function App() {
                 </button>
               </div>
             )}
-            <div className="modeToggle" role="group" aria-label="Review detail level">
-              <button
-                aria-pressed={!expert}
-                onClick={() => setExpert(false)}
-              >
+            <div
+              className="modeToggle"
+              role="group"
+              aria-label="Review detail level"
+            >
+              <button aria-pressed={!expert} onClick={() => setExpert(false)}>
                 Guided
               </button>
-              <button
-                aria-pressed={expert}
-                onClick={() => setExpert(true)}
-              >
+              <button aria-pressed={expert} onClick={() => setExpert(true)}>
                 Expert
               </button>
             </div>
@@ -823,7 +831,12 @@ function App() {
               {notice}
             </p>
           )}
-          {!["Workspace", "Requirements"].includes(page) && (
+          <div className="compareWrap" hidden={page !== "Compare expectations"}>
+            <Comparison key={projectId} copy={copy} />
+          </div>
+          {!["Workspace", "Requirements", "Compare expectations"].includes(
+            page,
+          ) && (
             <Scope
               {...actions}
               name={name}
@@ -882,11 +895,7 @@ function App() {
               />
             )}
             <Tabs.Content value="Review" forceMount className="pane review">
-              <ReviewPane
-                actions={actions}
-                expert={expert}
-                audit={gateAudit}
-              />
+              <ReviewPane actions={actions} expert={expert} audit={gateAudit} />
             </Tabs.Content>
             <Tabs.Content value="Output" forceMount className="pane output">
               <Inspector {...actions} openPage={route} expert={expert} />

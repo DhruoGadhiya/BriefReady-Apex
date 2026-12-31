@@ -21,18 +21,18 @@ from providers.groq import extract_groq
 
 # Re-exported for compatibility with existing imports and tests.
 __all__ = [
-    "app",
-    "events",
-    "MODEL",
     "GROQ_MODEL",
+    "MODEL",
     "ORIGINS",
     "ProviderError",
+    "app",
     "deployment_model",
-    "parse_origins",
-    "gemini_key",
-    "groq_key",
+    "events",
     "extract",
     "extract_groq",
+    "gemini_key",
+    "groq_key",
+    "parse_origins",
 ]
 
 

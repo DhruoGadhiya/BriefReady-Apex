@@ -1,3 +1,4 @@
+import { links, dated, images } from "./decisions";
 import type { Finding } from "./schema";
 import { questions, approveReply, replyChanges } from "./analysis";
 import { anchor, uid, verified, type Review } from "./core";
@@ -63,6 +64,7 @@ export function readiness(s: Review) {
   };
 }
 const targets: Record<string, RegExp> = {
+  photo_date: images,
   booking_method:
     /\b(instant|automatically|manually|approve|approval|staff confirm)\b/i,
   availability: /\b(hours?|slots?|weekdays?|weekends?)\b/i,
@@ -80,8 +82,11 @@ export function proposals(state: Review, reply: string) {
     const target = q.rows[0];
     const regex = Object.hasOwn(targets, q.key) ? targets[q.key] : null;
     if (!regex || q.rows.some((r) => r.conflict_group)) return [];
-    const matches = [...reply.matchAll(/[^\n.!?]+(?:[.!?]|$)/g)].filter((m) =>
-      regex.test(m[0]),
+    const matches = [...reply.matchAll(/[^\n.!?]+(?:[.!?]|$)/g)].filter(
+      (m) =>
+        regex.test(m[0]) &&
+        (q.key !== "photo_date" || dated.test(m[0])) &&
+        (q.key !== "deadline" || !images.test(m[0])),
     );
     if (matches.length !== 1) return [];
     const m = matches[0],
@@ -108,20 +113,7 @@ export function resolve(
   );
 }
 export function related(state: Review, f: Finding) {
-  const link: Record<string, RegExp> = {
-    booking_method: /booking|appointment|reservation/i,
-    availability: /booking|appointment|reservation/i,
-    provider: /payment|checkout/i,
-    text_owner: /website|page|launch/i,
-  };
-  const re = Object.hasOwn(link, f.decision_key)
-    ? link[f.decision_key]
-    : undefined;
-  return live(state).filter(
-    (r) =>
-      r.id !== f.id &&
-      (r.decision_key === f.decision_key || re?.test(r.statement)),
-  );
+  return links(live(state), f);
 }
 export function projectBrief(title: string, s: Review) {
   const approved = live(s).filter(

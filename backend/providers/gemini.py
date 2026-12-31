@@ -4,8 +4,9 @@ import time
 
 import httpx
 from config import INSTRUCTION, MODEL, gemini_key
-from providers.json_recovery import parse_json_payload
 from schemas.requests import Candidate
+
+from providers.json_recovery import parse_json_payload
 
 
 class ProviderError(Exception):

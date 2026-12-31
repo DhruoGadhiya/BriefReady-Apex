@@ -1,5 +1,6 @@
 import { anchor, finding, verified, type Review } from "./core";
 import type { Finding, Evidence } from "./schema";
+import { counts, dispute, links, images, dated } from "./decisions";
 const vague =
   /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like (?:instagram|amazon|uber|airbnb|whatsapp|youtube|netflix|spotify|shopify)|if possible|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly|jaldi)\b/gi;
 const maybe =
@@ -98,7 +99,9 @@ export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
         ? String(Number(shortBudget[1]) * 1000)
         : (exactBudget?.[1] ?? exactBudget?.[2] ?? plainBudget ?? "")
       : "";
+  const measured = counts(s);
   const uncertain =
+    measured.length > 1 ||
     condition ||
     maybe.test(s) ||
     s.match(vague) ||
@@ -108,7 +111,10 @@ export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
     status: uncertain ? "unclear" : "confirmed",
     polarity: neg ? "exclude" : "include",
     condition,
-    quantity,
+    quantity:
+      measured.length === 1 && cat !== "Commercial"
+        ? measured[0].value
+        : quantity,
     dates,
     category: cat,
     decision_key: topic(s),
@@ -122,20 +128,18 @@ export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
 }
 export function conflicts(rows: Finding[]) {
   return rows.map((f) => {
-    const clash = rows.some(
-      (r) =>
-        r !== f &&
-        r.decision_key === f.decision_key &&
-        (r.polarity !== f.polarity ||
-          (r.decision_key === "budget" && r.statement !== f.statement)) &&
-        r.approval !== "rejected" &&
-        f.approval !== "rejected",
-    );
+    let clash = "";
+    if (f.approval !== "rejected")
+      for (const r of rows) {
+        if (r === f || r.approval === "rejected") continue;
+        clash = dispute(f, r);
+        if (clash) break;
+      }
     return clash
       ? {
           ...f,
           status: "unclear" as const,
-          conflict_group: f.decision_key,
+          conflict_group: f.conflict_group || clash,
           approval: "pending" as const,
         }
       : f;
@@ -363,6 +367,13 @@ const gapData = {
     0,
     "Changes the booking workflow and the estimate.",
   ],
+  photo_date: [
+    "Timeline",
+    "Photograph delivery",
+    "When will the photographs arrive?",
+    1,
+    "The page layout and launch depend on these assets.",
+  ],
   text_owner: [
     "Content",
     "Text ownership",
@@ -464,10 +475,33 @@ export function gaps(rows: Finding[]) {
   )
     add("text_owner");
   if (
+    active.some(
+      (f) =>
+        f.polarity === "include" &&
+        images.test(f.statement) &&
+        /\b(send|share|supply|provide|deliver|upload|client|provide[ds])\b/i.test(
+          f.statement,
+        ),
+    ) &&
+    !active.some(
+      (f) =>
+        images.test(f.statement) &&
+        (dated.test(f.statement) ||
+          /\b(already|ready|received|supplied)\b/i.test(f.statement)),
+    )
+  )
+    add("photo_date");
+  if (
     body.trim() &&
-    !timeline.test(body) &&
-    !active.some((f) => f.category === "Timeline" || f.dates.length) &&
-    !/\d+ (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(body)
+    !active.some(
+      (f) =>
+        f.polarity === "include" &&
+        (!images.test(f.statement) || /launch/i.test(f.statement)) &&
+        (timeline.test(f.statement) ||
+          f.category === "Timeline" ||
+          f.dates.length ||
+          dated.test(f.statement)),
+    )
   )
     add("deadline");
   if (
@@ -549,10 +583,19 @@ export function questions(state: Review) {
   }
   const rank = (key: string) =>
     state.order.includes(key) ? state.order.indexOf(key) : 9999;
+  const weights = new Map(
+    [...map.values()].map((q) => [
+      q.key,
+      new Set(
+        q.rows.flatMap((f) => [f, ...links(state.items, f)]).map((f) => f.id),
+      ).size,
+    ]),
+  );
   return [...map.values()].sort(
     (a, b) =>
       rank(a.key) - rank(b.key) ||
       a.priority - b.priority ||
+      (weights.get(b.key) ?? 0) - (weights.get(a.key) ?? 0) ||
       b.rows.length - a.rows.length ||
       (a.rows[0].evidence[0]?.start ?? Infinity) -
         (b.rows[0].evidence[0]?.start ?? Infinity),

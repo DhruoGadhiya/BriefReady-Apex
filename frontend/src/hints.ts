@@ -48,10 +48,15 @@ export const UNIFIED_LABELS: Record<UnifiedState, string> = {
 
 export function unifiedState(f: Finding): UnifiedState {
   if (f.conflict_group) return "conflict";
-  if (f.evidence_state === "ambiguous" || f.evidence_state === "stale" || f.edited_by_user) {
+  if (
+    f.evidence_state === "ambiguous" ||
+    f.evidence_state === "stale" ||
+    f.edited_by_user
+  ) {
     return "needs_review";
   }
-  if (f.provenance === "builder" && f.status === "confirmed") return "assumption";
+  if (f.provenance === "builder" && f.status === "confirmed")
+    return "assumption";
   if (f.status === "missing") return "missing";
   if (f.polarity === "exclude" && f.status === "confirmed") return "excluded";
   return f.status;
@@ -61,25 +66,53 @@ export function extendedCategory(f: Finding): ExtendedCategory {
   if (f.polarity === "exclude") return "Explicit exclusions";
   if (f.condition) return "Dependencies";
   const s = f.statement;
-  if (/\b(?:revisions?|rounds? of feedback|iterations?|changes after delivery)\b/i.test(s)) {
+  if (
+    /\b(?:revisions?|rounds? of feedback|iterations?|changes after delivery)\b/i.test(
+      s,
+    )
+  ) {
     return "Revision policy";
   }
-  if (/\b(?:maintenance|support after|warranty|sla|ongoing updates?|bug fixes after)\b/i.test(s)) {
+  if (
+    /\b(?:maintenance|support after|warranty|sla|ongoing updates?|bug fixes after)\b/i.test(
+      s,
+    )
+  ) {
     return "Maintenance expectations";
   }
-  if (/\b(?:razorpay|stripe|paypal|api|webhook|csv|analytics|integration|integrate|gateway|email|sms|crm)\b/i.test(s)) {
+  if (
+    /\b(?:razorpay|stripe|paypal|api|webhook|csv|analytics|integration|integrate|gateway|email|sms|crm)\b/i.test(
+      s,
+    )
+  ) {
     return "Integrations";
   }
-  if (/\b(?:android|ios|react|python|figma|wordpress|shopify|hosting|aws|tech stack)\b/i.test(s)) {
+  if (
+    /\b(?:android|ios|react|python|figma|wordpress|shopify|hosting|aws|tech stack)\b/i.test(
+      s,
+    )
+  ) {
     return "Technology constraints";
   }
-  if (/\b(?:fast|scalable|accessible|wcag|bilingual|multilingual|responsive|seo|secure|security|performance|uptime)\b/i.test(s)) {
+  if (
+    /\b(?:fast|scalable|accessible|wcag|bilingual|multilingual|responsive|seo|secure|security|performance|uptime)\b/i.test(
+      s,
+    )
+  ) {
     return "Non-functional requirements";
   }
-  if (/\b(?:students?|customers?|visitors?|patients?|chefs?|staff|admins?|users?|audience|target group|elderly|parents?)\b/i.test(s)) {
+  if (
+    /\b(?:students?|customers?|visitors?|patients?|chefs?|staff|admins?|users?|audience|target group|elderly|parents?)\b/i.test(
+      s,
+    )
+  ) {
     return "Target audience";
   }
-  if (/\b(?:one-page|landing page|pages?|screens?|dashboard|kiosk|portal|homepage|checkout page)\b/i.test(s)) {
+  if (
+    /\b(?:one-page|landing page|pages?|screens?|dashboard|kiosk|portal|homepage|checkout page)\b/i.test(
+      s,
+    )
+  ) {
     return "Pages and screens";
   }
   if (f.category === "Commercial") return "Budget";
@@ -174,7 +207,9 @@ export function dependencyRows(state: Review): DependencyRow[] {
       seen.add("cond:" + f.id);
       out.push({
         blocker: f,
-        targets: related(state, f),
+        targets: related(state, f).filter(
+          (t) => !!t.conflict_group && t.conflict_group === f.conflict_group,
+        ),
         kind: "verified",
         reason: "Conditional wording limits when this commitment applies.",
       });
@@ -184,7 +219,9 @@ export function dependencyRows(state: Review): DependencyRow[] {
   for (const f of rows) {
     if (f.status === "confirmed" && !f.conflict_group) continue;
     if (seen.has("cond:" + f.id)) continue;
-    const targets = related(state, f);
+    const targets = related(state, f).filter(
+      (t) => !f.conflict_group || f.conflict_group === t.conflict_group,
+    );
     if (!targets.length) continue;
     out.push({
       blocker: f,
@@ -192,7 +229,9 @@ export function dependencyRows(state: Review): DependencyRow[] {
       kind: f.conflict_group ? "verified" : "suggested",
       reason: f.conflict_group
         ? "Contradictory statements block quoting until resolved."
-        : "Suggested technical dependency based on shared scope topic.",
+        : f.decision_key === "photo_date"
+          ? "Confirm photo delivery before scheduling layout and launch."
+          : "Suggested technical dependency based on shared scope topic.",
     });
   }
 

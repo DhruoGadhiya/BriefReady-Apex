@@ -1,0 +1,204 @@
+.workspace .auditNav {
+  align-items: center;
+  gap: 3px;
+}
+.workspace .auditNav .sideToggle {
+  display: none;
+}
+.workspace .auditNav button,
+.workspace .mode button,
+.compare button {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+@media (min-width: 1200px) {
+  .workspace .auditNav .sideToggle {
+    display: inline-flex;
+  }
+  .workspace:has(.sideOpen) {
+    position: relative;
+    padding-left: 228px;
+  }
+  .workspace .auditNav.sideOpen {
+    position: absolute;
+    inset: 0 auto 0 12px;
+    width: 202px;
+    flex-direction: column;
+    align-items: stretch;
+    border-right: 1px solid #cbd5e1;
+    padding: 14px 8px;
+    overflow: auto;
+  }
+  .workspace .sideOpen button {
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: 7px;
+  }
+  .workspace .sideOpen [aria-current="page"] {
+    box-shadow: inset 3px 0 #2563eb;
+  }
+}
+.compareWrap:not([hidden]) {
+  min-height: 0;
+  overflow: auto;
+}
+.workspace .compare {
+  width: min(100%, 740px);
+  margin: 12px auto;
+  height: auto;
+  overflow-wrap: anywhere;
+  padding: clamp(12px, 3vw, 30px);
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #cbd5e1;
+}
+.compare fieldset,
+.compare .result {
+  min-width: 0;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+.compare legend,
+.compare .result strong {
+  font-weight: 700;
+  color: #1e40af;
+}
+.compare label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+  min-height: 44px;
+}
+.compare input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #1d4ed8;
+}
+.compare input,
+.compare select {
+  max-width: 100%;
+  min-width: 0;
+}
+.compare .primary {
+  margin-top: 14px;
+}
+.contextHint {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.contextHint button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px;
+}
+.contextHint [role="tooltip"] {
+  position: absolute;
+  z-index: 15;
+  top: 100%;
+  right: 0;
+  background: #172554;
+  color: #fff;
+  width: min(240px, 70vw);
+  padding: 10px;
+  border-radius: 8px;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.requestSteps {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.requestSteps progress {
+  width: 100%;
+  accent-color: #1d4ed8;
+}
+.workspace :focus-visible,
+.requestSteps:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .workspace .auditNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .workspace .auditNav button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 14px;
+    line-height: 1.18;
+  }
+  .workspace .mode {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .workspace .sheet button {
+    max-width: 100%;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .contextHint [role="tooltip"] {
+    position: fixed;
+    inset: auto 12px 12px;
+    width: auto;
+  }
+  .workspace input,
+  .workspace textarea,
+  .workspace select {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes revealReview {
+    from {
+      opacity: 0.6;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .workspace .sheet,
+  .workspace [role="status"],
+  .workspace .pane[data-state="active"] {
+    animation: revealReview 0.16s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+body .buttons button.primary,
+body .compare button.primary {
+  background: #1e40af;
+  color: #fff;
+  border-color: #1e40af;
+  opacity: 1;
+}
+body .buttons button.primary:hover,
+body .compare button.primary:hover {
+  background: #172554;
+}
+body .compare button.primary:disabled {
+  background: #475569;
+  cursor: not-allowed;
+}

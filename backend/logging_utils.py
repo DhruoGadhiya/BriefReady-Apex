@@ -14,6 +14,13 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
     logger.propagate = False
 
+_FALLBACK = {"attempts": 0, "successes": 0, "failures": 0}
+
+
+def track_fallback(event: str) -> None:
+    _FALLBACK[event] += 1
+
+
 _STARTED = time.monotonic()
 _LATENCIES: deque[float] = deque(maxlen=200)
 _COUNTS = {"total": 0, "ok": 0, "error": 0, "last_model": ""}
@@ -58,6 +65,8 @@ def snapshot_metrics() -> dict:
     p95_idx = max(0, math.ceil(len(samples) * 0.95) - 1) if samples else 0
     p95 = round(samples[p95_idx], 1) if samples else 0.0
     return {
+        "fallback": dict(_FALLBACK),
+        "latency_sample_size": len(samples),
         "uptime_s": int(time.monotonic() - _STARTED),
         "total_requests": _COUNTS["total"],
         "ok_count": _COUNTS["ok"],
@@ -70,4 +79,5 @@ def snapshot_metrics() -> dict:
 
 def reset_metrics() -> None:
     _LATENCIES.clear()
+    _FALLBACK.update(attempts=0, successes=0, failures=0)
     _COUNTS.update({"total": 0, "ok": 0, "error": 0, "last_model": ""})

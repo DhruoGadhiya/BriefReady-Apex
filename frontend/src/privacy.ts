@@ -2,6 +2,22 @@ import { anchor } from "./core";
 import type { Finding } from "./schema";
 type Range = { start: number; end: number };
 const patterns = [
+  [
+    "SECRET",
+    /\b(?:api[_ -]?key|access[_ -]?token|password|passcode|secret|otp|bearer)\s*(?:is\s+|[:=]\s*|\s+)[^\s,;]+/gi,
+  ],
+  [
+    "ID",
+    /\b(?:[A-Z]{5}\d{4}[A-Z]|\d{4}[ -]\d{4}[ -]\d{4}|[A-Z]{4}0[A-Z0-9]{6})\b/gi,
+  ],
+  [
+    "PRIVATE",
+    /\b(?:full name|client name|contact name|address|account number|passport|upi id)\s*[:=]\s*[^;\n!?]{2,140}/gi,
+  ],
+  [
+    "BUDGET",
+    /\b(?:usd|eur|gbp|aed|cad|aud)\s*\d+(?:[.,]\d+)*(?:\s?(?:k|million|thousand)\b)?|\b\d+(?:[.,]\d+)*\s*(?:usd|eur|gbp|inr|rupees|dollars)\b/gi,
+  ],
   ["EMAIL", /[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi],
   ["URL", /(?:https?:\/\/|www\.)[^\s<>]+(?<![.,;!?])/gi],
   [
@@ -94,7 +110,7 @@ export function mask(source: string, enabled = true, custom: Range[] = []) {
       };
     return { ...row, evidence };
   }
-  return { text, restore, recover, count: tokens.size };
+  return { text, restore, recover, count: tokens.size, automatic: enabled };
 }
 export function segmentSpans(
   text: string,

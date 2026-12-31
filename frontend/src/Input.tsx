@@ -1,3 +1,4 @@
+import { AnalysisProgress } from "./ReviewTools";
 import { useRef, useState } from "react";
 import {
   ArrowRight,
@@ -149,9 +150,7 @@ export function Input({
                 <span className="aiLivePill" role="status">
                   <span className="liveDot" aria-hidden="true" />
                   {secondaryProvider ? "Gemini + Groq ready" : "Gemini ready"}
-                  {modelName && modelName !== "custom"
-                    ? ` · ${modelName}`
-                    : ""}
+                  {modelName && modelName !== "custom" ? ` · ${modelName}` : ""}
                 </span>
               )}
               {(offline || configured === false) && (
@@ -218,9 +217,7 @@ export function Input({
             <div className="row">
               <ShieldCheck />
               <strong>Privacy masking</strong>
-              <span
-                className={"maskPill" + (plan.count > 0 ? " active" : "")}
-              >
+              <span className={"maskPill" + (plan.count > 0 ? " active" : "")}>
                 {plan.count} masked
               </span>
               <span className="grow" />
@@ -257,7 +254,9 @@ export function Input({
               <details>
                 <summary>
                   <Eye />
-                  {offline ? "Preview masked text" : "Preview what will be sent"}
+                  {offline
+                    ? "Preview masked text"
+                    : "Preview what will be sent"}
                 </summary>
                 <p className="sourceText">
                   {plan.text || "Your preview will appear here."}
@@ -303,10 +302,12 @@ export function Input({
             <label className="switch fallbackOpt">
               <input
                 type="checkbox"
-                checked={Boolean(allowFallback)}
+                disabled={!enable}
+                checked={enable && Boolean(allowFallback)}
                 onChange={(e) => onToggleFallback(e.target.checked)}
               />
               Allow masked fallback to {secondaryProvider} only if Gemini fails
+              {!enable && " (requires automatic masking)"}
             </label>
           )}
           {!busy && !error && (offline || configured === false) && (
@@ -327,6 +328,7 @@ export function Input({
                   ? "The free server may be waking up. This can take about a minute."
                   : "Checking the request with Gemini…"}
               </p>
+              <AnalysisProgress />
               <div className="skeletonBox" aria-hidden="true">
                 <div className="skeletonRow" />
                 <div className="skeletonRow short" />

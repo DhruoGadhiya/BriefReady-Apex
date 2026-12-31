@@ -2,6 +2,7 @@ import json
 
 import httpx
 from config import GROQ_MODEL, INSTRUCTION, groq_key
+
 from providers.gemini import ProviderError
 from providers.json_recovery import parse_json_payload
 
@@ -37,5 +38,5 @@ async def extract_groq(text: str, model: str = GROQ_MODEL):
         content = response.json()["choices"][0]["message"]["content"].strip()
         parsed = parse_json_payload(content)
         if isinstance(parsed, dict):
-            return parsed.get("records", [])
+            return parsed["records"]
         return parsed

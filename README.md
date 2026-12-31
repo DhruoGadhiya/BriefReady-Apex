@@ -56,3 +56,6 @@ Run `.venv\Scripts\python.exe -m pytest backend -q` and `.venv\Scripts\ruff.exe 
 - [Third-party and AI disclosures](docs/disclosures.md)
 
 The team has not selected a project licence. No licence grant is implied for original code.
+
+
+See [release candidate checks](docs/release-checks.md) for the local comparison workflow, verification boundaries and human study protocol.
