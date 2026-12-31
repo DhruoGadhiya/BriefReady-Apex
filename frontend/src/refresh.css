@@ -10,10 +10,121 @@ body {
   background: #f8fafc;
 }
 body .entry {
-  max-width: 1160px;
+  max-width: 1180px;
+  margin: 18px auto 24px;
+}
+body .intro {
+  margin-bottom: 12px;
 }
 body .intro h1 {
-  font-size: clamp(27px, 3vw, 36px);
+  font-size: clamp(24px, 2.5vw, 31px);
+  margin: 4px 0;
+}
+body .intro p {
+  font-size: 16px;
+}
+body .compose {
+  padding: 18px 22px;
+}
+body aside {
+  background: #0f172a;
+  padding: 22px 24px;
+}
+body aside h2 {
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+body .step {
+  margin: 14px 0;
+}
+body .foot {
+  margin-top: 20px;
+  padding-top: 14px;
+}
+body #request {
+  min-height: 112px;
+  margin: 8px 0;
+  padding: 11px 13px;
+  font-size: 16px;
+}
+body .privacy {
+  margin: 10px 0;
+  padding: 8px 0;
+  gap: 6px;
+}
+body .privacy .row:first-child {
+  font-size: 14px;
+}
+body .buttons button {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.aiLivePill,
+.aiLocalPill,
+.maskPill {
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.aiLivePill {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+}
+.aiLocalPill {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+.maskPill {
+  background: #f1f5f9;
+  color: #475569;
+}
+.maskPill.active {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+.examples .sampleChip {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 13px;
+  min-height: 30px;
+  padding: 4px 9px;
+}
+.examples .sampleChip:hover {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+.privacyFoot {
+  align-items: flex-start;
+  gap: 10px;
+}
+.privacyHint {
+  font-size: 13px;
+  color: #475569;
+}
+.privacyMore summary {
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  background: transparent;
+}
+.privacyMore p {
+  margin-top: 6px;
+  font-size: 13px;
 }
 body .primary,
 body button.primary {
@@ -26,9 +137,6 @@ body button.primary:hover {
   border-color: #1d4ed8;
 }
 body .paneTitle {
-  background: #0f172a;
-}
-body aside {
   background: #0f172a;
 }
 body .badge.confirmed {

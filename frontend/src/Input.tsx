@@ -140,10 +140,24 @@ export function Input({
       <div className="paper">
         <div className="compose">
           <div className="row justify-between">
-            <label className="strong" htmlFor="request">
-              <FileText />
-              Client request
-            </label>
+            <div className="row">
+              <label className="strong" htmlFor="request">
+                <FileText />
+                Client request
+              </label>
+              {!offline && configured === true && (
+                <span className="aiLivePill" role="status">
+                  <span className="liveDot" aria-hidden="true" />
+                  {secondaryProvider ? "Gemini + Groq ready" : "Gemini ready"}
+                  {modelName && modelName !== "custom"
+                    ? ` · ${modelName}`
+                    : ""}
+                </span>
+              )}
+              {(offline || configured === false) && (
+                <span className="aiLocalPill">Local mode</span>
+              )}
+            </div>
             <span className={text.length > 12000 ? "error" : ""}>
               {text.length.toLocaleString("en-US")} / 12,000
             </span>
@@ -152,7 +166,7 @@ export function Input({
             ref={box}
             id="request"
             value={text}
-            rows={5}
+            rows={4}
             placeholder="Paste an email, a message or your project notes here…"
             onChange={(e) => edit(e.target.value)}
           />
@@ -169,6 +183,22 @@ export function Input({
             >
               Paste
             </button>
+            {[
+              ["Salon", "Salon website"],
+              ["E-commerce", "E-commerce application"],
+              ["Conflict", "Conflicting requirements"],
+            ].map(([chip, target]) => {
+              const found = samples.find(([n]) => n === target);
+              return found ? (
+                <button
+                  key={chip}
+                  className="sampleChip"
+                  onClick={() => edit(found[1])}
+                >
+                  {chip}
+                </button>
+              ) : null;
+            })}
             <select
               aria-label="Sample projects"
               value=""
@@ -188,17 +218,12 @@ export function Input({
             <div className="row">
               <ShieldCheck />
               <strong>Privacy masking</strong>
-              <span className="grow">{plan.count} masked</span>
-              <label className="switch">
-                <input
-                  type="checkbox"
-                  checked={enable}
-                  onChange={() => toggle(!enable)}
-                />
-                Automatic
-              </label>
-            </div>
-            <div className="row">
+              <span
+                className={"maskPill" + (plan.count > 0 ? " active" : "")}
+              >
+                {plan.count} masked
+              </span>
+              <span className="grow" />
               <button
                 onClick={() => {
                   const b = box.current!;
@@ -217,36 +242,50 @@ export function Input({
                 Mask selection
               </button>
               {!!ranges.length && (
-                <button onClick={() => set([])}>Reset custom masks</button>
+                <button onClick={() => set([])}>Reset</button>
+              )}
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={enable}
+                  onChange={() => toggle(!enable)}
+                />
+                Automatic
+              </label>
+            </div>
+            <div className="row justify-between privacyFoot">
+              <details>
+                <summary>
+                  <Eye />
+                  {offline ? "Preview masked text" : "Preview what will be sent"}
+                </summary>
+                <p className="sourceText">
+                  {plan.text || "Your preview will appear here."}
+                </p>
+              </details>
+              {offline ? (
+                <span className="privacyHint">
+                  Runs in this browser only. Nothing is sent to AI.
+                </span>
+              ) : (
+                <details className="privacyMore">
+                  <summary>
+                    Masked text goes to Gemini (free tier; use fictional text)
+                  </summary>
+                  <p>
+                    Masked text is sent to Google's Gemini API. On the free tier
+                    Google may use it to improve products and people may review
+                    it. Masking is not anonymisation. Use fictional text in this
+                    demo; for confidential requests use Review manually, which
+                    stays in your browser. Gemini is for users aged 18 and over.
+                  </p>
+                </details>
               )}
             </div>
-            <details>
-              <summary>
-                <Eye />
-                {offline ? "Preview masked text" : "Preview what will be sent"}
-              </summary>
-              <p className="sourceText">
-                {plan.text || "Your preview will appear here."}
-              </p>
-            </details>
             {!enable && (
               <p className="warn">
                 Automatic masking is off. Unmasked details will be sent if you
                 use AI.
-              </p>
-            )}
-            {offline ? (
-              <p>
-                Review runs entirely in this browser. You can preview masking
-                here. Nothing is sent to an AI service.
-              </p>
-            ) : (
-              <p>
-                Masked text is sent to Google's Gemini API. On the free tier
-                Google may use it to improve products and people may review it.
-                Masking is not anonymisation. Use fictional text in this demo;
-                for confidential requests use Review manually, which stays in
-                your browser. Gemini is for users aged 18 and over.
               </p>
             )}
           </div>
@@ -258,12 +297,6 @@ export function Input({
           {error && (
             <p className="warn" role="alert">
               {error} Your work is still here.
-            </p>
-          )}
-          {!busy && !error && !offline && configured === true && (
-            <p className="note">
-              Gemini AI is ready on this server
-              {modelName && modelName !== "custom" ? ` (${modelName})` : ""}.
             </p>
           )}
           {!offline && secondaryProvider && onToggleFallback && (
