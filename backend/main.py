@@ -64,6 +64,7 @@ def health():
     return {
         "status": "ok",
         "version": "2.0",
+        "release": os.getenv("RENDER_GIT_COMMIT", "local")[:8],
         "model_configured": bool(os.getenv("GEMINI_API_KEY")),
     }
 
@@ -80,7 +81,7 @@ async def extract(text):
         field.pop("minLength", None)
         field.pop("maxLength", None)
     options = types.HttpOptions(
-        timeout=30000, retry_options=types.HttpRetryOptions(attempts=1)
+        timeout=55000, retry_options=types.HttpRetryOptions(attempts=1)
     )
     async with genai.Client(
         api_key=os.environ["GEMINI_API_KEY"].strip(), http_options=options
@@ -132,7 +133,9 @@ async def analyse(request: Request):
             "not_configured", "The server has no Gemini key. Use local review.", 503
         )
     try:
-        raw = await asyncio.wait_for(extract(audit.text), 30)
+        stage = "provider"
+        raw = await asyncio.wait_for(extract(audit.text), 60)
+        stage = "verification"
         return verify(audit, raw, MODEL)
     except (ValueError, TypeError):
         return problem(
@@ -184,7 +187,22 @@ async def analyse(request: Request):
                 "Gemini is temporarily unavailable. Try again later.",
                 503,
             )
-        return problem("internal", "Analysis service unavailable.", 500)
+        # Report only a fixed category, never provider messages or request data.
+        category = {
+            "APIResponseValidationError": "response",
+            "AttributeError": "interface",
+            "KeyError": "field",
+            "APIError": "api",
+            "BadRequestError": "request",
+            "RuntimeError": "runtime",
+            "ImportError": "dependency",
+            "ModuleNotFoundError": "dependency",
+        }.get(type(exc).__name__, "unexpected")
+        return problem(
+            "internal",
+            f"Analysis service unavailable. Reference {stage}-{category}.",
+            500,
+        )
 
 
 app.add_middleware(
