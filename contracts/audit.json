@@ -1,0 +1,47 @@
+{
+  "request": {
+    "request_id": "demo",
+    "source_revision": 1,
+    "source_id": "original",
+    "text": "🎨 Design a poster."
+  },
+  "response": {
+    "request_id": "demo",
+    "source_revision": 1,
+    "mode": "ai",
+    "model": "fixture",
+    "completeness": "complete",
+    "rejected_count": 0,
+    "warnings": [],
+    "records": [
+      {
+        "id": "r1",
+        "category": "Deliverables",
+        "statement": "Design a poster.",
+        "status": "confirmed",
+        "polarity": "include",
+        "condition": "",
+        "actor": "unknown",
+        "quantity": "",
+        "phase": "",
+        "dates": [],
+        "decision_key": "poster",
+        "conflict_group": "",
+        "evidence": [
+          {
+            "source_id": "original",
+            "quote": "Design a poster.",
+            "prefix": "🎨 ",
+            "suffix": "",
+            "start": 3,
+            "end": 19
+          }
+        ],
+        "evidence_state": "exact",
+        "approval": "pending",
+        "provenance": "client_original",
+        "edited_by_user": false
+      }
+    ]
+  }
+}
