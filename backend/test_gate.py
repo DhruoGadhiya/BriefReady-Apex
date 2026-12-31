@@ -1,3 +1,6 @@
+import json
+
+import httpx
 import main
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +10,40 @@ from models import Audit
 
 def req(text):
     return Audit(request_id="a", source_id="original", source_revision=1, text=text)
+
+
+@pytest.mark.parametrize("status", [200, 503, 403, 429])
+def test_interaction_transport(client, monkeypatch, status):
+    calls = []
+
+    async def post(self, url, headers, json):
+        calls.append(url)
+        assert headers["x-goog-api-key"] == "test-double" and json["store"] is False
+        assert "test-double" not in url
+        return httpx.Response(status, json=body)
+
+    body = (
+        {
+            "status": "completed",
+            "steps": [
+                {"type": "thought"},
+                {
+                    "type": "model_output",
+                    "content": [
+                        {"type": "text", "text": json.dumps([item("Booking")])}
+                    ],
+                },
+            ],
+        }
+        if status == 200
+        else {"message": "private"}
+    )
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    r = client.post("/api/analyse", json=req("Booking").model_dump())
+    assert len(calls) == 1 and r.status_code == (502 if status == 403 else status)
+    assert "private" not in r.text
+    if status == 200:
+        assert r.json()["records"][0]["statement"] == "Booking"
 
 
 def item(q, cat="Features", **kw):
