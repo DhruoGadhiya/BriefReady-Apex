@@ -32,7 +32,8 @@ function App() {
     [slow, wake] = useState(false),
     [error, fail] = useState(""),
     [notice, notify] = useState(""),
-    [configured, configure] = useState<boolean>();
+    [configured, configure] = useState<boolean>(),
+    [modelName, setModelName] = useState("");
   const [state, set] = useState<Review>(blank),
     [history, stack] = useState<Review[]>([]),
     [selected, select] = useState(""),
@@ -49,8 +50,12 @@ function App() {
   useEffect(() => {
     if (!offline)
       fetch(api + "/api/health", { signal: AbortSignal.timeout(100000) })
-        .then((r) => r.json())
-        .then((x) => configure(x.model_configured))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((x) => {
+          if (!x) return;
+          configure(Boolean(x.model_configured));
+          if (typeof x.model === "string") setModelName(x.model);
+        })
         .catch(() => {});
   }, []);
   useEffect(() => {
@@ -205,6 +210,10 @@ function App() {
                   "Gemini rejected the analysis format. Try Limited review.",
                 timeout: "Gemini took too long.",
                 upstream_invalid: "The model returned an invalid response.",
+                internal:
+                  typeof json?.error?.message === "string"
+                    ? json.error.message
+                    : "Analysis service unavailable.",
               } as Record<string, string>
             )[json?.error?.code] ??
               (r.status === 429
@@ -258,10 +267,11 @@ function App() {
             e.source_id === "original" &&
             text.slice(e.start, e.end) !== e.quote,
         );
-        const idx = items.findIndex(
-          (f) =>
-            f.evidence[0]?.start === old.evidence[0]?.start &&
-            f.evidence[0]?.quote === old.evidence[0]?.quote,
+        const idx = items.findIndex((f) =>
+          old.evidence.length > 0 && f.evidence.length > 0
+            ? f.evidence[0].start === old.evidence[0].start &&
+              f.evidence[0].quote === old.evidence[0].quote
+            : f.id === old.id,
         );
         if (stale)
           items.push({
@@ -379,6 +389,7 @@ function App() {
             cancel,
             error,
             configured,
+            modelName,
             offline,
           }}
           back={
@@ -419,21 +430,23 @@ function App() {
               {readiness(state).blockers.length} blocker
               {readiness(state).blockers.length === 1 ? "" : "s"}
             </button>
-            <div className="sizing">
-              <button onClick={() => collapse(!hide)}>
-                {hide ? "Show source" : "Hide source"}
-              </button>
-              {!hide && (
-                <input
-                  aria-label="Source panel width"
-                  type="range"
-                  min="25"
-                  max="38"
-                  value={width}
-                  onChange={(e) => resize(+e.target.value)}
-                />
-              )}
-            </div>
+            {["Workspace", "Requirements"].includes(page) && (
+              <div className="sizing">
+                <button onClick={() => collapse(!hide)}>
+                  {hide ? "Show source" : "Hide source"}
+                </button>
+                {!hide && (
+                  <input
+                    aria-label="Source panel width"
+                    type="range"
+                    min="25"
+                    max="38"
+                    value={width}
+                    onChange={(e) => resize(+e.target.value)}
+                  />
+                )}
+              </div>
+            )}
             <span className="grow" />
             <button onClick={() => edit(true)}>Reanalyse</button>
           </div>

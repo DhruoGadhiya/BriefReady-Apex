@@ -73,6 +73,7 @@ export function Input({
   cancel,
   error,
   configured,
+  modelName,
   offline,
 }: {
   text: string;
@@ -84,6 +85,7 @@ export function Input({
   cancel: () => void;
   error: string;
   configured?: boolean;
+  modelName?: string;
   offline: boolean;
 }) {
   const [enable, toggle] = useState(true),
@@ -248,6 +250,12 @@ export function Input({
           {error && (
             <p className="warn" role="alert">
               {error} Your work is still here.
+            </p>
+          )}
+          {!busy && !error && !offline && configured === true && (
+            <p className="note">
+              Gemini AI is ready on this server
+              {modelName && modelName !== "custom" ? ` (${modelName})` : ""}.
             </p>
           )}
           {!busy && !error && (offline || configured === false) && (

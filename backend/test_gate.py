@@ -248,3 +248,21 @@ def test_budget_and_relative_date():
         == "unclear"
     )
     assert run("Android only.", "Android only.")[0].polarity == "exclude"
+
+
+def test_blank_key_and_security_headers(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "   ")
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["model_configured"] is False
+    assert health.headers["referrer-policy"] == "no-referrer"
+    assert health.headers["x-content-type-options"] == "nosniff"
+    res = client.post("/api/analyse", json=req("Build a poster.").model_dump())
+    assert res.status_code == 503
+    assert res.json()["error"]["code"] == "not_configured"
+
+
+def test_origin_normalization():
+    assert main.parse_origins(
+        " https://a.example/ , https://b.example ", " https://self.example/ "
+    ) == ["https://a.example", "https://b.example", "https://self.example"]

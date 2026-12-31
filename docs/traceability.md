@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Paste a request, see source highlights | Input.tsx, Review.tsx, privacy.ts and workspace browser test | Native phrase selection and overlap chooser preserve exact text | Wrong or ambiguous offsets require correction |
 | Review eight categories in three states | schema.ts, gate.py, analysis.ts, test_gate.py | Separate polarity and owner retain exclusions | Complex sentences can confuse English rules |
-| Extract and verify | main.py and gate.py, mocked API tests | Require extractive statements and reject malformed records independently | No live provider result without a key |
+| Extract and verify | main.py and gate.py, pytest + live Render salon call | Require extractive statements and reject malformed records independently | Quota/availability depends on Gemini free tier |
 | Mask before sending | privacy.test.ts | Per-occurrence offset maps handle changing lengths and Unicode | Names need manual masking |
 | Resolve conflicts and missing decisions | analysis.test.ts, reply browser test | Explicit selected answers preserve unrelated questions | Semantic contradictions can escape detection |
 | Hand off an editable brief, checklist and questions | Outputs.tsx, manual.spec.ts | Approval gate and line overrides protect edits | Manual text may still introduce errors |

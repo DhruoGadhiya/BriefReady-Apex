@@ -1,6 +1,6 @@
 # Two-minute walkthrough
 
-**0:00–0:20** Open the [public app](https://dhruogadhiya.github.io/BriefReady-Apex/). Choose Salon website and limited review. “This demo runs local rules. You can paste your own request without signing in.”
+**0:00–0:20** Open the [live AI app](https://briefready-apex.onrender.com/) (or the [browser-only backup](https://dhruogadhiya.github.io/BriefReady-Apex/) if Render is waking up). Choose Salon website and click **Analyse** (or **Limited review** for local rules). “You can paste any client request without signing in. Privacy masking runs before AI extraction, and local rules remain available anytime.”
 
 **0:20–0:45** Select online booking. Show the linked words and approve verified items. “ASAP gives us no date. Booking could mean instant confirmation or a staff queue. We need that decision before estimating.”
 

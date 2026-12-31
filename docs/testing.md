@@ -33,6 +33,18 @@ The editable presentation and PDF each have 12 pages. Desktop PowerPoint exporte
 - Confirm actual individual work, the official development window, the team licence and any Round 1 improvement commitments before submission.
 - Edit the local PowerPoint with confirmed links, then run `./docs/export.ps1` in PowerShell from the repository root with desktop PowerPoint installed and the deck in output. The editable source and export stay out of public Git. Verify the Drive link before removing draft labels.
 
-## Updated release
+## Updated release (verified 1 January 2027)
 
-15 pytest tests and 18 Vitest tests passed. Ruff, ESLint and the TypeScript production build passed. The new Edge [release check](production-verification.md) passed locally and against Pages. Earlier full browser suite results above belong to the baseline. Model responses in provider tests were simulated.
+| Check | Observed result |
+|---|---|
+| `pytest backend -q` (Python 3.12) | 27 passed (mocked provider transport, Truth Gate checks, blank-key 503, origin normalization, security headers, contract check). |
+| `npm run check` (`tsc --noEmit`) | Passed. |
+| `npm run lint` (`eslint src tests`) | Passed. |
+| `npm test` (`vitest run src`) | 6 test files, 28 passed (includes live 7-record salon regression check, formatted budgets, dates, masking, overlaps, contrast, reply handling). |
+| `npm run build` | TypeScript and Vite production build passed. |
+| `GET https://briefready-apex.onrender.com/api/health` | HTTP 200: `status: "ok"`, `version: "2.0"`, `model: "gemini-3.5-flash-lite"`, `release: "6d3c42ec"`, `model_configured: true`. |
+| `POST https://briefready-apex.onrender.com/api/analyse` (salon sample) | HTTP 200: `mode: "ai"`, `model: "gemini-3.5-flash-lite"`, `completeness: "complete"`, `rejected_count: 0`, 7 exact-quoted records (modern unclear, one-page website confirmed, online booking confirmed, ASAP unclear, I'll send the photos confirmed client, No online payments at launch confirmed exclude, Maybe add reminders later unclear). |
+| `node frontend/scripts/round2.cjs http://127.0.0.1:8097/ ours` (Edge) | Passed (`39% specified · 1 blocker` → `61% specified · 0 blockers`, zero horizontal overflow across 1920/1440/1366/1280/1024/768/390/375/360 px, Markdown download, clipboard copy, login conflict check). |
+| `HEAD https://dhruogadhiya.github.io/BriefReady-Apex/` | HTTP 200 (browser-only backup). |
+
+Note: `ruff` was not installed in this local environment, and Chrome remote debugging was unavailable for interactive live-site Playwright QA in this pass. Live AI API verification is reported separately from mocked and deterministic unit tests. Earlier baseline sections above record prior local runs on earlier commits (`e2ac213`, `4cec7b4`).

@@ -29,13 +29,25 @@ def deployment_model():
     return configured or default
 
 
+def parse_origins(raw: str, external_url: str = "") -> list[str]:
+    origins = [
+        origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()
+    ]
+    if external_url.strip():
+        origins.append(external_url.strip().rstrip("/"))
+    return origins
+
+
 MODEL = deployment_model()
-ORIGINS = os.getenv(
-    "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-).split(",")
-if os.getenv("RENDER_EXTERNAL_URL"):
-    ORIGINS.append(os.environ["RENDER_EXTERNAL_URL"].rstrip("/"))
+ORIGINS = parse_origins(
+    os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"),
+    os.getenv("RENDER_EXTERNAL_URL", ""),
+)
 events = deque()
+
+
+def gemini_key():
+    return os.getenv("GEMINI_API_KEY", "").strip()
 
 
 def problem(code, message, status=400):
@@ -78,7 +90,7 @@ def health():
         if MODEL in ("gemini-3.8-flash", "gemini-3.5-flash-lite")
         else "custom",
         "release": os.getenv("RENDER_GIT_COMMIT", "local")[:8],
-        "model_configured": bool(os.getenv("GEMINI_API_KEY")),
+        "model_configured": bool(gemini_key()),
     }
 
 
@@ -103,7 +115,7 @@ async def extract(text):
         response = await client.post(
             "https://generativelanguage.googleapis.com/v1beta/interactions",
             headers={
-                "x-goog-api-key": os.environ["GEMINI_API_KEY"].strip(),
+                "x-goog-api-key": gemini_key(),
                 "Api-Revision": "2026-05-20",
             },
             json={
@@ -164,7 +176,7 @@ async def analyse(request: Request):
         return problem("invalid_input", "Check the request fields.")
     except (ValueError, TimeoutError):
         return problem("invalid_input", "Paste a project request.")
-    if not os.getenv("GEMINI_API_KEY"):
+    if not gemini_key():
         return problem(
             "not_configured", "The server has no Gemini key. Use local review.", 503
         )
@@ -243,6 +255,14 @@ async def analyse(request: Request):
             f"Analysis service unavailable. Reference {stage}-{category}.",
             500,
         )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    res = await call_next(request)
+    res.headers.setdefault("Referrer-Policy", "no-referrer")
+    res.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return res
 
 
 app.add_middleware(

@@ -76,10 +76,28 @@ function category(s: string): Finding["category"] {
   if (/goal|objective|increase|improve|reduce/i.test(s)) return "Objective";
   return "Deliverables";
 }
+const datePattern =
+  /\b(?:\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*(?: \d{4})?|\d{1,4}[/-]\d{1,2}[/-]\d{1,4})\b/gi;
 export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
   const s = e.quote,
     neg = negative.test(s) || /^(android|ios) only\b/i.test(s),
     condition = conditional.test(s) ? s : "";
+  const dates = [...s.matchAll(datePattern)].map((m) => m[0]);
+  const cat = category(s);
+  const shortBudget = s.match(/\b(\d{1,6})k\b/i);
+  const exactBudget = s.match(
+    /(?:₹|rs\.?|inr|\$|€|£)\s*(\d+(?:[,.]\d+)*)|\b(\d+(?:,\d+)+(?:\.\d+)?)\b/i,
+  );
+  const plainBudget =
+    cat === "Commercial" && !dates.length
+      ? s.match(/\b(\d+(?:\.\d+)?)\b/)?.[1]
+      : undefined;
+  const quantity =
+    cat === "Commercial"
+      ? shortBudget
+        ? String(Number(shortBudget[1]) * 1000)
+        : (exactBudget?.[1] ?? exactBudget?.[2] ?? plainBudget ?? "")
+      : "";
   const uncertain =
     condition ||
     maybe.test(s) ||
@@ -90,11 +108,9 @@ export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
     status: uncertain ? "unclear" : "confirmed",
     polarity: neg ? "exclude" : "include",
     condition,
-    quantity:
-      /budget/i.test(s) && /\b\d+k\b/i.test(s)
-        ? String(Number(s.match(/\b(\d+)k\b/i)?.[1]) * 1000)
-        : "",
-    category: category(s),
+    quantity,
+    dates,
+    category: cat,
     decision_key: topic(s),
     actor: owner(s),
     phase:

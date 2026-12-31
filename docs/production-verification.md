@@ -1,6 +1,6 @@
 ## Render update (supersedes earlier deployment status)
 
-[Live AI application](https://briefready-apex.onrender.com/) returned HTTP 200 with six records for the salon sample using gemini-3.5-flash-lite on cc0e2f5. The previous model returned 503 and timed out. Keep Pages as the browser backup. Drive and presentation updates remain separate.
+[Live AI application](https://briefready-apex.onrender.com/) verified on `6d3c42ec`: `GET /api/health` returned HTTP 200 (`model: "gemini-3.5-flash-lite"`, `model_configured: true`), and `POST /api/analyse` on the salon sample returned HTTP 200 (`mode: "ai"`, `completeness: "complete"`, `rejected_count: 0`) with seven exact-quoted records (`modern` unclear, `one-page website` confirmed, `online booking` confirmed, `ASAP` unclear, `I'll send the photos.` confirmed client, `No online payments at launch.` confirmed exclude `at launch`, `Maybe add reminders later.` unclear `later`). On the earlier `cc0e2f5` release it returned six records. Keep [Pages](https://dhruogadhiya.github.io/BriefReady-Apex/) as the browser-only backup. Drive upload, local PowerPoint export and independent human-labelled accuracy studies remain pending.
 
 # Browser release verification
 
@@ -16,4 +16,4 @@ Run from the repository root with Edge installed after npm ci in frontend.
 
 [Before](screens/before.png) · [After](screens/after.png) · [Review](screens/workspace.png) · [Reply](screens/reply.png) · [Scope](screens/scope.png) · [Mobile](screens/mobile.png)
 
-No Render service, real model response, hosted API latency, Drive viewer link or independent accuracy study was verified. See the [release guide](../MANUAL_DEPLOYMENT_GUIDE.md) for remaining checks.
+Prior baseline note: the screenshots and Edge walkthrough above captured the browser-only GitHub Pages edition (`cf6fb2c`). Independent human accuracy studies, Google Drive viewer link and local PowerPoint updates remain open. See the [release guide](../MANUAL_DEPLOYMENT_GUIDE.md) and [testing notes](testing.md).

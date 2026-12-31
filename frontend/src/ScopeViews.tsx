@@ -49,12 +49,15 @@ export function Inspector({
       </p>
       {row.quantity && row.category === "Commercial" && (
         <p>
-          Amount · {row.quantity}{" "}
-          {/[₹$€£]|\b(INR|USD)\b/i.test(row.statement)
+          Amount · {row.quantity}
+          {/[₹$€£]|\b(?:INR|USD|EUR|GBP|Rs\.?|rupees|dollars|euros|pounds)\b/i.test(
+            row.statement,
+          )
             ? ""
             : " · Currency unspecified"}
         </p>
       )}
+      {row.dates.length > 0 && <p>Dates · {row.dates.join(", ")}</p>}
       {row.evidence.map((e) => (
         <button
           className="quote"
@@ -304,13 +307,17 @@ export function Scope({
           </button>
         )}
         <h3>Client replies</h3>
-        {rows
-          .filter((f) => f.provenance === "client_reply")
-          .map((f) => (
-            <button key={f.id} onClick={() => jump(f.id, true)}>
-              {f.statement}
-            </button>
-          ))}
+        {rows.some((f) => f.provenance === "client_reply") ? (
+          rows
+            .filter((f) => f.provenance === "client_reply")
+            .map((f) => (
+              <button key={f.id} onClick={() => jump(f.id, true)}>
+                {f.statement}
+              </button>
+            ))
+        ) : (
+          <p className="empty">No client replies attached yet.</p>
+        )}
       </section>
     );
   return (
@@ -321,7 +328,10 @@ export function Scope({
         earns its weight in proportion to verified decisions. Empty groups drop
         out.
       </p>
-      <h3>{score.blockers.length} critical blockers</h3>
+      <h3>
+        {score.blockers.length} critical blocker
+        {score.blockers.length === 1 ? "" : "s"}
+      </h3>
       {score.blockers.map((q) => (
         <button key={q.key} onClick={() => jump(q.rows[0].id)}>
           {q.label}
@@ -350,14 +360,18 @@ export function Scope({
         </div>
       ))}
       <h3>Exclusion register</h3>
-      {rows
-        .filter((f) => f.polarity === "exclude")
-        .map((f) => (
-          <button key={f.id} onClick={() => jump(f.id, true)}>
-            {f.statement} · {f.phase} {f.category} ·{" "}
-            {f.conflict_group ? "Conflict" : f.status} · {f.approval}
-          </button>
-        ))}
+      {rows.some((f) => f.polarity === "exclude") ? (
+        rows
+          .filter((f) => f.polarity === "exclude")
+          .map((f) => (
+            <button key={f.id} onClick={() => jump(f.id, true)}>
+              {f.statement} · {f.phase} {f.category} ·{" "}
+              {f.conflict_group ? "Conflict" : f.status} · {f.approval}
+            </button>
+          ))
+      ) : (
+        <p className="empty">No explicit exclusions recorded yet.</p>
+      )}
       <h3>Before and after</h3>
       <details>
         <summary>Original request and initial findings</summary>
@@ -368,6 +382,21 @@ export function Scope({
           </p>
         ))}
       </details>
+      {state.items.some((f) => f.approval === "rejected") && (
+        <details>
+          <summary>
+            Superseded or rejected (
+            {state.items.filter((f) => f.approval === "rejected").length})
+          </summary>
+          {state.items
+            .filter((f) => f.approval === "rejected")
+            .map((f) => (
+              <p key={f.id}>
+                <b>Superseded / rejected</b> · {f.statement}
+              </p>
+            ))}
+        </details>
+      )}
       {rows.map((f) => {
         const old = initial.find((i) => i.id === f.id);
         return (

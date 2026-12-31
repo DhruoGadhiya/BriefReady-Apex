@@ -55,8 +55,12 @@ body .bar .project {
   align-items: center;
   gap: 6px;
 }
+.sizing button {
+  white-space: nowrap;
+}
 .sizing input {
   width: 76px;
+  accent-color: #2055ca;
 }
 .filters {
   display: grid;
@@ -110,10 +114,28 @@ body .bar .project {
 }
 .sheet progress {
   width: 100%;
-  height: 14px;
-  accent-color: #2061c7;
+  height: 10px;
+  accent-color: #2055ca;
   display: block;
   margin: 8px 0;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.sheet progress::-webkit-progress-bar {
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+.sheet progress::-webkit-progress-value {
+  background: #2055ca;
+  border-radius: 999px;
+}
+.sheet progress::-moz-progress-bar {
+  background: #2055ca;
+  border-radius: 999px;
 }
 .sheet pre {
   white-space: pre-wrap;

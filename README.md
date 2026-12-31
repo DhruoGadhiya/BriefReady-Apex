@@ -2,7 +2,7 @@
 
 [Open the AI app](https://briefready-apex.onrender.com/) · [Browser-only backup](https://dhruogadhiya.github.io/BriefReady-Apex/) · [Source](https://github.com/DhruoGadhiya/BriefReady-Apex)
 
-Freelancers can paste a project request, inspect the wording behind each requirement, approve scope and copy a brief, checklist or clarification message. No account is required. The Pages release runs **local rules and manual review**. The FastAPI service supports optional Gemini extraction when deployed with a server key.
+Freelancers can paste a project request, inspect the wording behind each requirement, approve scope and copy a brief, checklist or clarification message. No account is required. The [Render edition](https://briefready-apex.onrender.com/) serves **Gemini AI extraction (`gemini-3.5-flash-lite`)**, **local rules** and **manual review**. The [GitHub Pages backup](https://dhruogadhiya.github.io/BriefReady-Apex/) runs local rules and manual review in the browser only.
 
 Try the salon example. Approve verified items, open Clarifications and paste the [sample reply](docs/judge-demo.md). Inspect all three suggestions before approving. Check Scope Review, then copy or download your Final Brief before refreshing.
 
