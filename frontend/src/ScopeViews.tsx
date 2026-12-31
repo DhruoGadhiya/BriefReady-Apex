@@ -13,6 +13,8 @@ import {
 import { verified } from "./core";
 import { reqCode } from "./storage";
 import { ambiguityReason, dependencyRows, subtypeTag } from "./hints";
+import { DependencyMap } from "./DependencyMap";
+import { buildClientPayload, encodeReviewHash } from "./clientLink";
 
 type Props = Actions & {
   name: string;
@@ -218,7 +220,9 @@ export function Scope({
 }: Props & { page: string }) {
   const [reply, set] = useState(""),
     [omit, skip] = useState<string[]>([]),
-    [all, expand] = useState(false);
+    [all, expand] = useState(false),
+    [depView, setDepView] = useState<"list" | "map">("list"),
+    [linkErr, setLinkErr] = useState("");
   const rows = live(state),
     score = readiness(state),
     qs = questions(state),
@@ -376,7 +380,43 @@ export function Scope({
               Copy questions for client
             </button>
           )}
+          <button
+            onClick={() => {
+              const built = encodeReviewHash(buildClientPayload(name, state));
+              if (!built.ok) {
+                setLinkErr(built.error);
+                return;
+              }
+              setLinkErr("");
+              copy(location.origin + location.pathname + built.hash);
+            }}
+          >
+            Copy client review link
+          </button>
+          <button
+            onClick={() => {
+              const built = encodeReviewHash(buildClientPayload(name, state));
+              if (!built.ok) {
+                setLinkErr(built.error);
+                return;
+              }
+              setLinkErr("");
+              location.hash = built.hash;
+            }}
+          >
+            Preview client view
+          </button>
         </div>
+        {linkErr && (
+          <p className="warn" role="alert">
+            {linkErr}
+          </p>
+        )}
+        <p className="hint">
+          Shareable client review link stores only confirmed scope, exclusions,
+          and open questions in the URL <code>#hash</code> fragment — never sent
+          to a server or stored in a database.
+        </p>
         {qs.slice(0, all ? undefined : 5).map((q) => {
           const key = "q:" + q.key,
             links = related(state, q.rows[0]);
@@ -506,9 +546,38 @@ export function Scope({
       ) : (
         <p className="empty">No explicit exclusions recorded yet.</p>
       )}
-      <h3>Dependencies and blockers</h3>
+      <div className="row justify-between" style={{ marginTop: 14 }}>
+        <h3>Dependencies and blockers</h3>
+        <div
+          className="modeToggle"
+          role="group"
+          aria-label="Dependency view mode"
+        >
+          <button
+            aria-pressed={depView === "list"}
+            onClick={() => setDepView("list")}
+          >
+            List
+          </button>
+          <button
+            aria-pressed={depView === "map"}
+            onClick={() => setDepView("map")}
+          >
+            Map
+          </button>
+        </div>
+      </div>
       {(() => {
         const deps = dependencyRows(state);
+        if (depView === "map") {
+          return (
+            <DependencyMap
+              rows={deps}
+              codes={state.codes}
+              onSelect={(id) => jump(id)}
+            />
+          );
+        }
         if (!deps.length) {
           return (
             <p className="empty">No linked blockers or dependencies found.</p>

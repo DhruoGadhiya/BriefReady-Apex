@@ -176,6 +176,145 @@ body .eyebrow:before {
   display: grid;
   gap: 2px;
 }
+.truthGate {
+  margin: 0 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 6px 10px;
+}
+.truthGate summary {
+  border: 0;
+  padding: 2px 0;
+  min-height: 30px;
+  font-size: 13px;
+  background: transparent;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+.truthGate summary svg {
+  color: #059669;
+}
+.truthGateGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.truthGateGrid > div {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: grid;
+  gap: 2px;
+}
+.depMapWrap {
+  margin: 10px 0 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 12px;
+}
+.depLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 8px;
+}
+.depLegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legendLine {
+  width: 24px;
+  height: 0;
+  display: inline-block;
+}
+.legendLine.verified {
+  border-top: 2px solid #be123c;
+}
+.legendLine.suggested {
+  border-top: 2px dashed #6366f1;
+}
+.depSvgScroll {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.depSvgScroll svg {
+  width: auto;
+  height: auto;
+  max-width: none;
+  display: block;
+}
+.svgNode {
+  cursor: pointer;
+}
+.svgNode:hover rect,
+.svgNode:focus-visible rect {
+  stroke-width: 2.3;
+}
+.clientView {
+  max-width: 780px;
+  margin: clamp(20px, 4vh, 48px) auto;
+  padding: 0 16px 40px;
+}
+.clientCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: clamp(18px, 4vw, 36px);
+  display: grid;
+  gap: 16px;
+}
+.clientSection {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.clientSection h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+}
+.clientSection ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 5px;
+  color: #0f172a;
+}
+.clientQuestions {
+  display: grid;
+  gap: 12px;
+}
+.clientQ {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f8fafc;
+  display: grid;
+  gap: 6px;
+}
+.clientQ label {
+  text-transform: none;
+  font-size: 15px;
+}
+.clientReplyPreview {
+  background: #eff6ff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  font-size: 15px;
+}
 body .examples select {
   max-width: 255px;
   margin: 0;

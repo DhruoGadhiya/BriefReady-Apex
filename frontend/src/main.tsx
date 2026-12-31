@@ -18,6 +18,9 @@ import { Input, manual, local, ai, type Mode } from "./Input";
 import { Outputs } from "./Outputs";
 import { Source, ReviewPane } from "./Review";
 import { ProjectsDialog, CommandPalette, HelpDialog } from "./Dialogs";
+import { ClientView } from "./ClientView";
+import { decodeReviewHash, type ClientReviewPayload } from "./clientLink";
+import { type GateAudit } from "./TruthGateCard";
 import { response, type Finding } from "./schema";
 import { mask } from "./privacy";
 import { blank, uid, type Review } from "./core";
@@ -40,6 +43,10 @@ const api = import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "";
 const offline = import.meta.env.VITE_STATIC === "true" && !api;
 function App() {
   const [page, route] = useState("Workspace"),
+    [clientPayload, setClientPayload] = useState<ClientReviewPayload | null>(
+      () => decodeReviewHash(location.hash),
+    ),
+    [gateAudit, setGateAudit] = useState<GateAudit | null>(null),
     [projectId, setProjectId] = useState<string>(() => uid()),
     [name, rename] = useState("Untitled project"),
     [initial, snapshot] = useState<Finding[]>([]),
@@ -82,6 +89,11 @@ function App() {
     last = useRef(""),
     dialog = useRef<HTMLDialogElement>(null),
     layoutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onHash = () => setClientPayload(decodeReviewHash(location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   useEffect(() => {
     if (!offline)
       fetch(api + "/api/health", { signal: AbortSignal.timeout(100000) })
@@ -129,6 +141,7 @@ function App() {
     setMode(undefined);
     edit(true);
     set(blank());
+    setGateAudit(null);
     setProjectId(uid());
     snapshot([]);
     remember("");
@@ -311,7 +324,10 @@ function App() {
     fail("");
     let items: Finding[] = [],
       warning = "",
-      partial = false;
+      partial = false,
+      usedModel = next === manual ? "manual" : "local-rules",
+      rejectedCount = 0;
+    const t0 = performance.now();
     if (next === local) items = limited(text);
     if (next === ai) {
       const control = new AbortController();
@@ -375,6 +391,8 @@ function App() {
           result.data.source_revision !== rev
         )
           throw new Error("An outdated result was discarded.");
+        usedModel = result.data.model;
+        rejectedCount = result.data.rejected_count;
         items = checkCoverage(text, result.data.records.map(plan.recover));
         partial =
           result.data.completeness === "partial" ||
@@ -436,6 +454,31 @@ function App() {
       }
     }
     if (next !== manual && !partial) items.push(...gaps(items));
+    const measuredMs = performance.now() - t0;
+    const hasCurrency = (s: string) =>
+      /[₹$€£]|\b(?:INR|USD|EUR|GBP|Rs\.?|rupees|dollars|euros|pounds)\b/i.test(
+        s,
+      );
+    setGateAudit({
+      model: usedModel,
+      completeness: partial ? "partial" : "complete",
+      totalItems: items.length,
+      exactQuotes: items.filter((f) => f.evidence_state === "exact").length,
+      rejectedCount,
+      localRecovered: items.filter((f) => f.coverage).length,
+      exclusions: items.filter((f) => f.polarity === "exclude").length,
+      ambiguities: items.filter(
+        (f) => f.status === "unclear" && f.evidence.length > 0,
+      ).length,
+      conflicts: items.filter((f) => Boolean(f.conflict_group)).length,
+      currencyUnspecified: items.filter(
+        (f) =>
+          f.category === "Commercial" &&
+          Boolean(f.quantity) &&
+          !hasCurrency(f.statement),
+      ).length,
+      elapsedMs: next === ai ? measuredMs : 0,
+    });
     if (!mode) {
       snapshot(items);
       remember(text);
@@ -590,6 +633,49 @@ function App() {
       run: () => setHelpOpen(true),
     },
   ];
+  if (clientPayload) {
+    return (
+      <>
+        <header>
+          <div className="bar">
+            <div className="logo">BR</div>
+            <strong>BriefReady</strong>
+            <span className="tag">Client Review</span>
+          </div>
+        </header>
+        <ClientView
+          payload={clientPayload}
+          onCopy={copy}
+          onExit={() => {
+            window.history.replaceState(
+              null,
+              "",
+              location.pathname + location.search,
+            );
+            setClientPayload(null);
+          }}
+        />
+        {toast && (
+          <div role="status" className="toast">
+            {toast}
+            <button aria-label="Dismiss" onClick={() => tell("")}>
+              <X />
+            </button>
+          </div>
+        )}
+        <dialog ref={dialog} onClose={() => fallback("")}>
+          <h2>Copy manually</h2>
+          <textarea
+            readOnly
+            rows={10}
+            aria-label="Text to copy"
+            value={manualCopy}
+          />
+          <button onClick={() => dialog.current?.close()}>Close</button>
+        </dialog>
+      </>
+    );
+  }
   return (
     <>
       <header>
@@ -796,7 +882,11 @@ function App() {
               />
             )}
             <Tabs.Content value="Review" forceMount className="pane review">
-              <ReviewPane actions={actions} expert={expert} />
+              <ReviewPane
+                actions={actions}
+                expert={expert}
+                audit={gateAudit}
+              />
             </Tabs.Content>
             <Tabs.Content value="Output" forceMount className="pane output">
               <Inspector {...actions} openPage={route} expert={expert} />

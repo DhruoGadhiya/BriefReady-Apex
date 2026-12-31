@@ -17,6 +17,7 @@ import { fromEvidence, approveReply, replyChanges } from "./analysis";
 import { segmentSpans } from "./privacy";
 import { categories, states, type Finding, type Evidence } from "./schema";
 import { reqCode } from "./storage";
+import { TruthGateCard, type GateAudit } from "./TruthGateCard";
 import {
   EXTENDED_CATEGORIES,
   UNIFIED_LABELS,
@@ -354,9 +355,11 @@ function Reply({ f, state, change }: { f: Finding } & Actions) {
 export function ReviewPane({
   actions,
   expert = false,
+  audit = null,
 }: {
   actions: Props;
   expert?: boolean;
+  audit?: GateAudit | null;
 }) {
   const { state, change, selected, jump, setFix } = actions;
   const [proposal, set] = useState(""),
@@ -442,6 +445,7 @@ export function ReviewPane({
           </div>
         ))}
       </div>
+      {audit && <TruthGateCard audit={audit} />}
       <div className="filters">
         <input
           aria-label="Search requirements"
