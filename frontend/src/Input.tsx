@@ -77,6 +77,7 @@ export function Input({
   secondaryProvider,
   allowFallback,
   onToggleFallback,
+  defaultMasking = true,
   offline,
 }: {
   text: string;
@@ -92,9 +93,10 @@ export function Input({
   secondaryProvider?: string;
   allowFallback?: boolean;
   onToggleFallback?: (v: boolean) => void;
+  defaultMasking?: boolean;
   offline: boolean;
 }) {
-  const [enable, toggle] = useState(true),
+  const [enable, toggle] = useState(defaultMasking),
     [ranges, set] = useState<{ start: number; end: number }[]>([]),
     [warn, say] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -285,12 +287,19 @@ export function Input({
             </p>
           )}
           {busy && (
-            <p className="row" role="status">
-              <LoaderCircle className="animate-spin" />
-              {slow
-                ? "The free server may be waking up. This can take about a minute."
-                : "Checking the request with Gemini…"}
-            </p>
+            <div role="status">
+              <p className="row">
+                <LoaderCircle className="animate-spin" />
+                {slow
+                  ? "The free server may be waking up. This can take about a minute."
+                  : "Checking the request with Gemini…"}
+              </p>
+              <div className="skeletonBox" aria-hidden="true">
+                <div className="skeletonRow" />
+                <div className="skeletonRow short" />
+                <div className="skeletonRow" />
+              </div>
+            </div>
           )}
           <div className="row buttons">
             {!busy && !offline && (

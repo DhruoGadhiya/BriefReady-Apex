@@ -1,0 +1,178 @@
+/* Centralised BriefReady Apex design tokens (Section 7 palette). */
+:root {
+  --br-navy: #0f172a;
+  --br-sidebar: #111827;
+  --br-blue: #2563eb;
+  --br-blue-hover: #1d4ed8;
+  --br-indigo: #6366f1;
+  --br-bg: #f8fafc;
+  --br-surface: #ffffff;
+  --br-surface-2: #f1f5f9;
+  --br-border: #e2e8f0;
+  --br-text: #0f172a;
+  --br-text-2: #475569;
+  --br-text-muted: #64748b;
+
+  /* Semantic 7-state palette with accessible light surfaces */
+  --br-confirmed: #059669;
+  --br-confirmed-bg: #ecfdf5;
+  --br-confirmed-ink: #065f46;
+
+  --br-unclear: #d97706;
+  --br-unclear-bg: #fffbeb;
+  --br-unclear-ink: #92400e;
+
+  --br-missing: #dc2626;
+  --br-missing-bg: #fef2f2;
+  --br-missing-ink: #991b1b;
+
+  --br-assumption: #7c3aed;
+  --br-assumption-bg: #f5f3ff;
+  --br-assumption-ink: #5b21b6;
+
+  --br-conflict: #be123c;
+  --br-conflict-bg: #fff1f2;
+  --br-conflict-ink: #9f1239;
+
+  --br-excluded: #334155;
+  --br-excluded-bg: #f1f5f9;
+  --br-excluded-ink: #1e293b;
+
+  --br-review: #b45309;
+  --br-review-bg: #fef3c7;
+  --br-review-ink: #78350f;
+
+  --br-radius: 8px;
+  --br-radius-lg: 12px;
+  --br-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --br-duration: 0ms;
+  }
+}
+
+.statePill {
+  font-size: 12px;
+  font-weight: 660;
+  padding: 2px 7px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.statePill.confirmed {
+  background: var(--br-confirmed-bg);
+  color: var(--br-confirmed-ink);
+}
+.statePill.unclear {
+  background: var(--br-unclear-bg);
+  color: var(--br-unclear-ink);
+}
+.statePill.missing {
+  background: var(--br-missing-bg);
+  color: var(--br-missing-ink);
+}
+.statePill.assumption {
+  background: var(--br-assumption-bg);
+  color: var(--br-assumption-ink);
+}
+.statePill.conflict {
+  background: var(--br-conflict-bg);
+  color: var(--br-conflict-ink);
+}
+.statePill.excluded {
+  background: var(--br-excluded-bg);
+  color: var(--br-excluded-ink);
+}
+.statePill.needs_review {
+  background: var(--br-review-bg);
+  color: var(--br-review-ink);
+}
+
+.skeletonBox {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.skeletonRow {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: br-shimmer 1.4s ease-in-out infinite;
+}
+.skeletonRow.short {
+  width: 62%;
+}
+@keyframes br-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.diffList {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.diffRow {
+  display: flex;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  align-items: baseline;
+  border-left: 3px solid transparent;
+}
+.diffRow.added {
+  background: var(--br-confirmed-bg);
+  border-left-color: var(--br-confirmed);
+  color: var(--br-confirmed-ink);
+}
+.diffRow.removed {
+  background: var(--br-missing-bg);
+  border-left-color: var(--br-missing);
+  color: var(--br-missing-ink);
+}
+.diffRow.modified {
+  background: var(--br-unclear-bg);
+  border-left-color: var(--br-unclear);
+  color: var(--br-unclear-ink);
+}
+.diffRow.unchanged {
+  background: var(--br-surface-2);
+  border-left-color: var(--br-border);
+  color: var(--br-text-2);
+}
+.diffMark {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.ambSummary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--br-unclear-ink);
+  background: var(--br-unclear-bg);
+  border: 1px solid #fde68a;
+  padding: 3px 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.decision .switch {
+  text-transform: none;
+}
+.ambSummary.done {
+  color: var(--br-confirmed-ink);
+  background: var(--br-confirmed-bg);
+  border-color: #a7f3d0;
+}

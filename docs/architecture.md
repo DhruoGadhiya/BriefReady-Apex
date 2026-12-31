@@ -16,6 +16,16 @@ Google’s [terms](https://aistudio.google.com/docs/terms) require adult API use
 
 English heuristics can miss paraphrases, unusual punctuation, multilingual text, implicit conditions and cross-sentence dependencies. Conditional cases require judgement. Manual edits are unchecked. Exact matching is evidence of wording, never a semantic guarantee.
 
+## Backend module structure
+
+- `backend/main.py`: FastAPI app entrypoint, CORS, security headers, static mount and backward-compatible re-exports.
+- `backend/config.py`: environment configuration (`GEMINI_API_KEY`, `GEMINI_MODEL`, optional `GROQ_API_KEY` / `GROQ_MODEL`, `ALLOWED_ORIGINS`, RPM limits, proxy hops).
+- `backend/logging_utils.py`: allowlisted structured JSON logging (zero request text or secrets) and in-memory aggregate latency metrics (`GET /api/metrics`).
+- `backend/schemas/`: Pydantic request (`requests.py`) and response (`responses.py`) contracts.
+- `backend/providers/`: independent `gemini.py` (single bounded retry on transient `502`/`503`/transport errors), opt-in `groq.py`, and safe `json_recovery.py` (fences, trailing commas, outer bracket extraction).
+- `backend/services/`: deterministic `verification.py` (Truth Gate with Hinglish/ISO-date support) and `conflicts.py` (polarity, budget, deadline, platform exclusivity, and owner mismatches).
+- `backend/api/`: standardized `errors.py` and `routes.py` (`/api/health`, `/api/metrics`, `/api/analyse`).
+
 ## Reviewing scope
 
 Input → local rules or masked FastAPI request → evidence verification → reviewer approval → clarification preview → Scope Review → Final Brief.

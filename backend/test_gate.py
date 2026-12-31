@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -298,7 +299,7 @@ def test_transient_503_retries_once(client, monkeypatch):
 
     import json as json_lib
 
-    monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     r = client.post("/api/analyse", json=req("Booking").model_dump())
     assert r.status_code == 200
@@ -332,7 +333,7 @@ def test_opt_in_groq_fallback(client, monkeypatch):
 
     import json as json_lib
 
-    monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     assert client.get("/api/health").json()["secondary_configured"] is True
 

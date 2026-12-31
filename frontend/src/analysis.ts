@@ -1,11 +1,11 @@
 import { anchor, finding, verified, type Review } from "./core";
 import type { Finding, Evidence } from "./schema";
 const vague =
-  /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like (?:instagram|amazon|uber|airbnb|whatsapp|youtube|netflix|spotify|shopify)|if possible|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly)\b/gi;
+  /\b(next (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|premium|scalable|similar to [a-z]+|like (?:instagram|amazon|uber|airbnb|whatsapp|youtube|netflix|spotify|shopify)|if possible|as required|standard features|flexible budget|modern|beautiful|stylish|professional|clean|nice|simple|fast|cheap|affordable|user.friendly|ASAP|soon|urgent|quickly|jaldi)\b/gi;
 const maybe =
-  /\b(maybe|might|would consider|later|optional|possibly|perhaps|eventually|could|ideally|tbd|tentative|unsure|undecided|if possible)\b/i;
+  /\b(maybe|might|would consider|later|optional|possibly|perhaps|eventually|could|ideally|tbd|tentative|unsure|undecided|if possible|shayad|baad mein)\b/i;
 const negative =
-  /\b(no|not|never|omit|exclude\w*|without|avoid|don['’]t|won['’]t|can['’]t)\b/i;
+  /\b(no|not|never|omit|exclude\w*|without|avoid|don['’]t|won['’]t|can['’]t|nahi|nahin)\b/i;
 const conditional =
   /\b(unless|if|only when|depending on|subject to|provided|after approval)\b/i;
 const timeline =
@@ -77,7 +77,7 @@ function category(s: string): Finding["category"] {
   return "Deliverables";
 }
 const datePattern =
-  /\b(?:\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*(?: \d{4})?|\d{1,4}[/-]\d{1,2}[/-]\d{1,4})\b/gi;
+  /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*(?: \d{4})?|\d{1,4}[/-]\d{1,2}[/-]\d{1,4})\b/gi;
 export function fromEvidence(e: Evidence, patch: Partial<Finding> = {}) {
   const s = e.quote,
     neg = negative.test(s) || /^(android|ios) only\b/i.test(s),

@@ -37,14 +37,14 @@ The editable presentation and PDF each have 12 pages. Desktop PowerPoint exporte
 
 | Check | Observed result |
 |---|---|
-| `pytest backend -q` (Python 3.12) | 29 passed (includes Truth Gate, mocked provider transport, single transient `503` retry, opt-in Groq fallback gating, blank-key `503`, origin normalization, security headers, contract check). |
+| `pytest backend -q` (Python 3.12) | 34 passed (Truth Gate, mocked provider transport, single transient `503` retry, opt-in Groq fallback gating, JSON recovery, semantic conflicts for platform/deadline/budget, Hinglish/ISO dates, privacy-safe structured logging, `/api/metrics`, 7k-char stress test, contract check). |
 | `npm run check` (`tsc --noEmit`) | Passed. |
 | `npm run lint` (`eslint src tests`) | Passed. |
-| `npm test` (`vitest run src`) | 7 test files, 33 passed (adds `features.test.ts` covering stable `REQ-001` IDs, local project CRUD/JSON import validation, ambiguity explanations, subtype tags, and dependency classification). |
-| `npm run build` | TypeScript and Vite production build passed (`134.70 kB` gzipped JS). |
-| `node frontend/scripts/round2.cjs http://127.0.0.1:8098/ feat` (Edge) | Passed (`39% · 1 blocker` → `61% · 0 blockers`, zero overflow across 1920→360 px, Markdown download, clipboard, conflict check). |
-| Inline Playwright new-features check on `127.0.0.1:8098` (Edge) | Passed (`Next actions`, `REQ-001`/`REQ-002` sequential IDs, keyboard splitter `31% → 33%`, `Why unclear` box, `Ctrl+K` palette save, `Projects` reload/restore, `Dependencies and blockers`, `Help and privacy`, zero page errors). |
-| Live Render `GET /api/health` & `POST /api/analyse` (verified on `f27cf5c4`) | HTTP 200 (`gemini-3.5-flash-lite`, security headers, custom clinic request 5/5 exact records). Re-verify after deploying latest commit. |
+| `npm test` (`vitest run src`) | 7 test files, 35 passed (17 extended categories, 7 unified states, Hinglish, multi-currency, ISO dates, 8k-char stress test, stable `REQ-001` IDs, local project CRUD/import validation, ambiguity hints, dependencies). |
+| `npm run build` | TypeScript and Vite production build passed (`135.97 kB` gzipped JS, `8.93 kB` gzipped CSS). |
+| `node frontend/scripts/round2.cjs http://127.0.0.1:8099/ mod` (Edge) | Passed (`39% · 1 blocker` → `61% · 0 blockers`, zero overflow across 1920→360 px, Markdown download, clipboard, conflict check). |
+| Inline Playwright modular check on `127.0.0.1:8099` (Edge) | Passed (`/api/metrics`, ambiguity counter pill, `state:excluded` filter, GitHub-style `Before and after` diff list, `Settings` modal, zero page errors). |
+| Live Render (re-verify after push) | Previously verified `200 OK` on `81f7e81d` (`gemini-3.5-flash-lite`, `model_configured: true`, security headers). |
 | `HEAD https://dhruogadhiya.github.io/BriefReady-Apex/` | HTTP 200 (browser-only backup). |
 
 Note: `ruff` was not installed in this local environment, and Chrome remote debugging was unavailable for interactive live-site Playwright QA in this pass. Live AI API verification is reported separately from mocked and deterministic unit tests. Earlier baseline sections above record prior local runs on earlier commits (`e2ac213`, `4cec7b4`).

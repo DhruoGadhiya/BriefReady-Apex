@@ -17,7 +17,14 @@ import { fromEvidence, approveReply, replyChanges } from "./analysis";
 import { segmentSpans } from "./privacy";
 import { categories, states, type Finding, type Evidence } from "./schema";
 import { reqCode } from "./storage";
-import { subtypeTag } from "./hints";
+import {
+  EXTENDED_CATEGORIES,
+  UNIFIED_LABELS,
+  UNIFIED_STATES,
+  extendedCategory,
+  subtypeTag,
+  unifiedState,
+} from "./hints";
 type Props = Actions & {
   selected: string;
   fix: string;
@@ -108,6 +115,12 @@ export function Source({
   const [error, warn] = useState(""),
     [choices, choose] = useState<string[]>([]);
   const target = state.items.find((f) => f.id === fix);
+  const openAmbiguities = state.items.filter(
+    (f) => f.approval !== "rejected" && f.status === "unclear" && f.evidence.length > 0,
+  ).length;
+  const resolvedAmbiguities = state.items.filter(
+    (f) => f.approval === "rejected" && f.status === "unclear",
+  ).length;
   function add() {
     const b = box.current!,
       e = anchor(text, b.selectionStart, b.selectionEnd);
@@ -145,6 +158,9 @@ export function Source({
         {states.slice(0, 2).map((s) => (
           <Badge key={s} status={s} />
         ))}
+        <span className={"ambSummary" + (openAmbiguities === 0 ? " done" : "")}>
+          {openAmbiguities} open · {resolvedAmbiguities} resolved
+        </span>
       </div>
       <div className="row toggles">
         <label>
@@ -343,21 +359,27 @@ export function ReviewPane({ actions }: { actions: Props }) {
   const [query, search] = useState(""),
     [filter, choose] = useState("All"),
     [sort, order] = useState("Status");
-  const visible = active.filter(
-    (f) =>
-      f.id === selected ||
-      ((f.statement + " " + f.category)
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
-        (filter === "All" ||
-          filter === f.status ||
-          (filter === "Conflicts" && f.conflict_group) ||
-          (filter === "Exclusions" && f.polarity === "exclude") ||
-          (filter === "Proposals" &&
-            f.provenance === "builder" &&
-            f.status === "confirmed") ||
-          (filter === "Needs review" && f.approval === "pending"))),
-  );
+  const visible = active.filter((f) => {
+    if (f.id === selected) return true;
+    const ext = extendedCategory(f);
+    const uState = unifiedState(f);
+    const matchesQuery = (f.statement + " " + f.category + " " + ext + " " + reqCode(state.codes, f.id))
+      .toLowerCase()
+      .includes(query.toLowerCase());
+    if (!matchesQuery) return false;
+    if (filter === "All") return true;
+    if (filter.startsWith("cat:")) return ext === filter.slice(4);
+    if (filter.startsWith("state:")) return uState === filter.slice(6);
+    return (
+      filter === f.status ||
+      (filter === "Conflicts" && Boolean(f.conflict_group)) ||
+      (filter === "Exclusions" && f.polarity === "exclude") ||
+      (filter === "Proposals" &&
+        f.provenance === "builder" &&
+        f.status === "confirmed") ||
+      (filter === "Needs review" && f.approval === "pending")
+    );
+  });
   const sorted =
     sort === "Status"
       ? states.flatMap((s) => visible.filter((f) => f.status === s))
@@ -432,16 +454,25 @@ export function ReviewPane({ actions }: { actions: Props }) {
             jump("");
           }}
         >
-          {[
-            "All",
-            ...states,
-            "Conflicts",
-            "Exclusions",
-            "Proposals",
-            "Needs review",
-          ].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
+          <option value="All">All</option>
+          <optgroup label="7-state classification">
+            {UNIFIED_STATES.map((st) => (
+              <option key={st} value={"state:" + st}>
+                {UNIFIED_LABELS[st]}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="17 categories">
+            {EXTENDED_CATEGORIES.map((cat) => (
+              <option key={cat} value={"cat:" + cat}>
+                {cat}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Quick views">
+            <option value="Needs review">Awaiting approval</option>
+            <option value="Proposals">Proposals</option>
+          </optgroup>
         </select>
         <select
           aria-label="Sort requirements"
@@ -481,6 +512,7 @@ export function ReviewPane({ actions }: { actions: Props }) {
       {sorted.map((f) => {
         const open = selected === f.id;
         const proposal = f.provenance === "builder" && f.status === "confirmed";
+        const uState = unifiedState(f);
         return (
           <article
             id={"f-" + f.id}
@@ -500,7 +532,7 @@ export function ReviewPane({ actions }: { actions: Props }) {
             >
               <span className="row">
                 {proposal ? (
-                  <span className="badge unclear">Proposal</span>
+                  <span className="statePill assumption">Assumption</span>
                 ) : (
                   <Badge status={f.status} />
                 )}
@@ -509,14 +541,14 @@ export function ReviewPane({ actions }: { actions: Props }) {
                 {subtypeTag(f) && (
                   <span className="subTag">{subtypeTag(f)}</span>
                 )}
-                {f.status === "confirmed" && f.polarity === "exclude" && (
-                  <strong>Excluded</strong>
+                {uState === "excluded" && (
+                  <span className="statePill excluded">Excluded</span>
                 )}
-                {f.conflict_group && <strong>Conflict</strong>}
-                {(f.evidence_state === "ambiguous" ||
-                  f.evidence_state === "stale" ||
-                  f.edited_by_user) && (
-                  <span className="reviewPill">Needs review</span>
+                {uState === "conflict" && (
+                  <span className="statePill conflict">Conflict</span>
+                )}
+                {uState === "needs_review" && (
+                  <span className="statePill needs_review">Needs review</span>
                 )}
               </span>
               <strong>{f.statement}</strong>

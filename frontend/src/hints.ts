@@ -2,9 +2,99 @@ import type { Finding } from "./schema";
 import { live, related } from "./scope";
 import type { Review } from "./core";
 
+export const EXTENDED_CATEGORIES = [
+  "Project objective",
+  "Target audience",
+  "Deliverables",
+  "Functional requirements",
+  "Non-functional requirements",
+  "Pages and screens",
+  "Design preferences",
+  "Technology constraints",
+  "Integrations",
+  "Content ownership",
+  "Budget",
+  "Deadline",
+  "Dependencies",
+  "Revision policy",
+  "Acceptance criteria",
+  "Maintenance expectations",
+  "Explicit exclusions",
+] as const;
+
+export type ExtendedCategory = (typeof EXTENDED_CATEGORIES)[number];
+
+export const UNIFIED_STATES = [
+  "confirmed",
+  "unclear",
+  "missing",
+  "assumption",
+  "conflict",
+  "excluded",
+  "needs_review",
+] as const;
+
+export type UnifiedState = (typeof UNIFIED_STATES)[number];
+
+export const UNIFIED_LABELS: Record<UnifiedState, string> = {
+  confirmed: "Confirmed",
+  unclear: "Unclear",
+  missing: "Missing",
+  assumption: "Assumption",
+  conflict: "Conflict",
+  excluded: "Excluded",
+  needs_review: "Needs review",
+};
+
+export function unifiedState(f: Finding): UnifiedState {
+  if (f.conflict_group) return "conflict";
+  if (f.evidence_state === "ambiguous" || f.evidence_state === "stale" || f.edited_by_user) {
+    return "needs_review";
+  }
+  if (f.provenance === "builder" && f.status === "confirmed") return "assumption";
+  if (f.status === "missing") return "missing";
+  if (f.polarity === "exclude" && f.status === "confirmed") return "excluded";
+  return f.status;
+}
+
+export function extendedCategory(f: Finding): ExtendedCategory {
+  if (f.polarity === "exclude") return "Explicit exclusions";
+  if (f.condition) return "Dependencies";
+  const s = f.statement;
+  if (/\b(?:revisions?|rounds? of feedback|iterations?|changes after delivery)\b/i.test(s)) {
+    return "Revision policy";
+  }
+  if (/\b(?:maintenance|support after|warranty|sla|ongoing updates?|bug fixes after)\b/i.test(s)) {
+    return "Maintenance expectations";
+  }
+  if (/\b(?:razorpay|stripe|paypal|api|webhook|csv|analytics|integration|integrate|gateway|email|sms|crm)\b/i.test(s)) {
+    return "Integrations";
+  }
+  if (/\b(?:android|ios|react|python|figma|wordpress|shopify|hosting|aws|tech stack)\b/i.test(s)) {
+    return "Technology constraints";
+  }
+  if (/\b(?:fast|scalable|accessible|wcag|bilingual|multilingual|responsive|seo|secure|security|performance|uptime)\b/i.test(s)) {
+    return "Non-functional requirements";
+  }
+  if (/\b(?:students?|customers?|visitors?|patients?|chefs?|staff|admins?|users?|audience|target group|elderly|parents?)\b/i.test(s)) {
+    return "Target audience";
+  }
+  if (/\b(?:one-page|landing page|pages?|screens?|dashboard|kiosk|portal|homepage|checkout page)\b/i.test(s)) {
+    return "Pages and screens";
+  }
+  if (f.category === "Commercial") return "Budget";
+  if (f.category === "Timeline") return "Deadline";
+  if (f.category === "Content") return "Content ownership";
+  if (f.category === "Acceptance") return "Acceptance criteria";
+  if (f.category === "Objective") return "Project objective";
+  if (f.category === "Design") return "Design preferences";
+  if (f.category === "Features") return "Functional requirements";
+  return "Deliverables";
+}
+
 const ambiguityRules: [RegExp, string][] = [
   [
-    /\b(?:asap|soon|urgent|quickly)\b/i,
+    /\b(?:asap|soon|urgent|quickly|jaldi)\b/i,
     "Gives no calendar deadline or milestone date.",
   ],
   [
@@ -32,7 +122,7 @@ const ambiguityRules: [RegExp, string][] = [
     "Broad product comparison — list the exact features required for launch.",
   ],
   [
-    /\b(?:maybe|might|perhaps|possibly|could|later|optional|eventually|if possible|tbd|tentative|unsure|undecided)\b/i,
+    /\b(?:maybe|might|perhaps|possibly|could|later|optional|eventually|if possible|tbd|tentative|unsure|undecided|shayad|baad mein)\b/i,
     "Tentative or future wording — confirm whether it belongs in launch scope.",
   ],
   [
@@ -51,41 +141,20 @@ export function ambiguityReason(statement: string): string | null {
   return null;
 }
 
-const subtypeRules: [RegExp, string][] = [
-  [
-    /\b(?:students?|customers?|visitors?|patients?|chefs?|staff|admins?|users?|audience|clients?)\b/i,
-    "Target audience",
-  ],
-  [
-    /\b(?:one-page|landing page|pages?|screens?|dashboard|kiosk|portal|homepage)\b/i,
-    "Pages & screens",
-  ],
-  [
-    /\b(?:razorpay|stripe|paypal|api|webhook|csv|analytics|integration|integrate|gateway|email|sms)\b/i,
-    "Integration",
-  ],
-  [
-    /\b(?:android|ios|react|python|figma|accessible|wcag|bilingual|multilingual|mobile|responsive)\b/i,
-    "Constraint / NFR",
-  ],
-  [
-    /\b(?:revisions?|changes after|iterations?|rounds? of feedback)\b/i,
-    "Revision policy",
-  ],
-  [
-    /\b(?:maintenance|support after|hosting|updates?|warranty|sla)\b/i,
-    "Maintenance",
-  ],
-];
-
 export function subtypeTag(f: Finding): string | null {
-  if (f.category === "Commercial" || f.category === "Timeline" || f.category === "Acceptance") {
-    return null;
-  }
-  for (const [pattern, label] of subtypeRules) {
-    if (pattern.test(f.statement)) return label;
-  }
-  return null;
+  const ext = extendedCategory(f);
+  const baseMap: Record<Finding["category"], ExtendedCategory> = {
+    Objective: "Project objective",
+    Deliverables: "Deliverables",
+    Features: "Functional requirements",
+    Content: "Content ownership",
+    Design: "Design preferences",
+    Timeline: "Deadline",
+    Commercial: "Budget",
+    Acceptance: "Acceptance criteria",
+  };
+  if (ext === baseMap[f.category] || ext === "Explicit exclusions") return null;
+  return ext;
 }
 
 export type DependencyRow = {
@@ -102,8 +171,7 @@ export function dependencyRows(state: Review): DependencyRow[] {
 
   for (const f of rows) {
     if (f.condition && f.status !== "confirmed") {
-      const key = "cond:" + f.id;
-      seen.add(key);
+      seen.add("cond:" + f.id);
       out.push({
         blocker: f,
         targets: related(state, f),

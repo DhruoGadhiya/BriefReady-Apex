@@ -356,9 +356,23 @@ export function CommandPalette({
 export function HelpDialog({
   open,
   onClose,
+  defaultMasking = true,
+  onToggleDefaultMasking,
+  aiConfigured,
+  modelName,
+  secondaryProvider,
+  savedCount = 0,
+  onClearSaved,
 }: {
   open: boolean;
   onClose: () => void;
+  defaultMasking?: boolean;
+  onToggleDefaultMasking?: (v: boolean) => void;
+  aiConfigured?: boolean;
+  modelName?: string;
+  secondaryProvider?: string;
+  savedCount?: number;
+  onClearSaved?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -378,11 +392,49 @@ export function HelpDialog({
       <div className="modalHead">
         <h2>
           <HelpCircle />
-          Help, shortcuts & privacy
+          Help, settings & privacy
         </h2>
         <button className="icon" aria-label="Close help" onClick={onClose}>
           <X />
         </button>
+      </div>
+      <h3>Settings</h3>
+      <div className="decision">
+        {onToggleDefaultMasking && (
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={defaultMasking}
+              onChange={(e) => onToggleDefaultMasking(e.target.checked)}
+            />
+            Enable automatic privacy masking by default on new projects
+          </label>
+        )}
+        <p>
+          AI status:{" "}
+          <strong>
+            {aiConfigured
+              ? `Connected (${modelName && modelName !== "custom" ? modelName : "Gemini"})`
+              : aiConfigured === false
+                ? "Not configured (local rules active)"
+                : "Static / checking"}
+          </strong>
+          {secondaryProvider ? ` · Optional fallback: ${secondaryProvider}` : ""}
+        </p>
+        {onClearSaved && (
+          <div className="row">
+            <span>Saved local projects: {savedCount}</span>
+            {savedCount > 0 && (
+              <button
+                onClick={() => {
+                  if (confirm("Delete all locally saved projects?")) onClearSaved();
+                }}
+              >
+                Clear saved projects
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <h3>Keyboard shortcuts</h3>
       <ul className="helpList">
@@ -405,27 +457,31 @@ export function HelpDialog({
           focused
         </li>
       </ul>
-      <h3>Status guide</h3>
+      <h3>7-state guide</h3>
       <ul className="helpList">
         <li>
           <strong>Confirmed</strong> — Backed by exact client wording with no
           conflict or condition.
         </li>
         <li>
-          <strong>Unclear</strong> — Ambiguous, tentative, conditional, or
-          conflicting wording requiring clarification.
+          <strong>Unclear</strong> — Ambiguous, tentative, or conditional
+          wording requiring clarification.
         </li>
         <li>
           <strong>Missing</strong> — Important gap not addressed in the source
           text.
         </li>
         <li>
-          <strong>Excluded</strong> — Explicitly ruled out by the client (kept
-          under Out of scope).
+          <strong>Assumption</strong> — Builder-authored proposal (never treated
+          as client-confirmed automatically).
         </li>
         <li>
-          <strong>Proposal</strong> — Builder-authored suggestion (never treated
-          as client-confirmed automatically).
+          <strong>Conflict</strong> — Contradictory requirements that block
+          quoting.
+        </li>
+        <li>
+          <strong>Excluded</strong> — Explicitly ruled out by the client (kept
+          under Out of scope).
         </li>
         <li>
           <strong>Needs review</strong> — Ambiguous/stale evidence or manual

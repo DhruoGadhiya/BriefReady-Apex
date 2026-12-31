@@ -1,5 +1,6 @@
 import { Scope, Inspector } from "./ScopeViews";
 import { readiness } from "./scope";
+import "./tokens.css";
 import "./refresh.css";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect, useRef } from "react";
@@ -50,7 +51,8 @@ function App() {
     ),
     [projectsOpen, setProjectsOpen] = useState(false),
     [paletteOpen, setPaletteOpen] = useState(false),
-    [helpOpen, setHelpOpen] = useState(false);
+    [helpOpen, setHelpOpen] = useState(false),
+    [defaultMasking, setDefaultMasking] = useState(true);
 
   const [text, setText] = useState(""),
     [original, setOriginal] = useState(""),
@@ -664,6 +666,7 @@ function App() {
             secondaryProvider,
             allowFallback,
             onToggleFallback: setAllowFallback,
+            defaultMasking,
             offline,
           }}
           back={
@@ -860,7 +863,20 @@ function App() {
           tell("Loaded sample: " + label);
         }}
       />
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        defaultMasking={defaultMasking}
+        onToggleDefaultMasking={setDefaultMasking}
+        aiConfigured={configured}
+        modelName={modelName}
+        secondaryProvider={secondaryProvider}
+        savedCount={projects.length}
+        onClearSaved={() => {
+          const res = clearAllProjects();
+          if (res.ok) setProjects([]);
+        }}
+      />
     </>
   );
 }

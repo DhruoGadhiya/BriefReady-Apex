@@ -421,13 +421,27 @@ export function Scope({
       {rows.some((f) => f.polarity === "exclude") ? (
         rows
           .filter((f) => f.polarity === "exclude")
-          .map((f) => (
-            <button key={f.id} onClick={() => jump(f.id, true)}>
-              {reqCode(state.codes, f.id)} · {f.statement} · {f.phase}{" "}
-              {f.category} · {f.conflict_group ? "Conflict" : f.status} ·{" "}
-              {f.approval}
-            </button>
-          ))
+          .map((f) => {
+            const clashItems = f.conflict_group
+              ? rows.filter(
+                  (x) => x.id !== f.id && x.conflict_group === f.conflict_group,
+                )
+              : [];
+            return (
+              <div className="decision" key={f.id}>
+                <button onClick={() => jump(f.id, true)}>
+                  {reqCode(state.codes, f.id)} · {f.statement} · {f.phase}{" "}
+                  {f.category} · {f.conflict_group ? "Conflict" : f.status} ·{" "}
+                  {f.approval}
+                </button>
+                {clashItems.map((c) => (
+                  <button key={c.id} onClick={() => jump(c.id, true)}>
+                    Conflicts with {reqCode(state.codes, c.id)}: {c.statement}
+                  </button>
+                ))}
+              </div>
+            );
+          })
       ) : (
         <p className="empty">No explicit exclusions recorded yet.</p>
       )}
@@ -470,40 +484,55 @@ export function Scope({
           </p>
         ))}
       </details>
-      {state.items.some((f) => f.approval === "rejected") && (
-        <details>
-          <summary>
-            Superseded or rejected (
-            {state.items.filter((f) => f.approval === "rejected").length})
-          </summary>
-          {state.items
-            .filter((f) => f.approval === "rejected")
-            .map((f) => (
-              <p key={f.id}>
-                <b>Superseded / rejected</b> · {f.statement}
-              </p>
-            ))}
-        </details>
-      )}
-      {rows.map((f) => {
-        const old = initial.find((i) => i.id === f.id);
-        return (
-          <p key={f.id}>
-            <b>
-              {f.provenance === "client_reply"
-                ? "Client reply"
-                : !old
-                  ? "Added"
-                  : old.statement !== f.statement || old.status !== f.status
-                    ? "Modified"
-                    : f.approval === "approved"
-                      ? "Approved"
-                      : f.status}
-            </b>{" "}
-            · {f.statement}
-          </p>
-        );
-      })}
+      <div className="diffList" aria-label="Change comparison">
+        {rows.map((f) => {
+          const old = initial.find((i) => i.id === f.id);
+          const kind =
+            f.provenance === "client_reply" || !old
+              ? "added"
+              : old.statement !== f.statement || old.status !== f.status
+                ? "modified"
+                : "unchanged";
+          const mark =
+            kind === "added" ? "+" : kind === "modified" ? "~" : "=";
+          const label =
+            f.provenance === "client_reply"
+              ? "Client reply"
+              : !old
+                ? "Added"
+                : kind === "modified"
+                  ? "Modified"
+                  : f.approval === "approved"
+                    ? "Approved"
+                    : f.status;
+          return (
+            <div className={"diffRow " + kind} key={f.id}>
+              <span className="diffMark" aria-hidden="true">
+                {mark}
+              </span>
+              <span>
+                <b>
+                  {reqCode(state.codes, f.id)} · {label}
+                </b>{" "}
+                · {f.statement}
+              </span>
+            </div>
+          );
+        })}
+        {state.items
+          .filter((f) => f.approval === "rejected")
+          .map((f) => (
+            <div className="diffRow removed" key={"rem-" + f.id}>
+              <span className="diffMark" aria-hidden="true">
+                -
+              </span>
+              <span>
+                <b>{reqCode(state.codes, f.id)} · Superseded / rejected</b> ·{" "}
+                {f.statement}
+              </span>
+            </div>
+          ))}
+      </div>
       <details>
         <summary>Current brief</summary>
         <pre>{current}</pre>

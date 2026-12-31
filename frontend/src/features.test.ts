@@ -11,8 +11,16 @@ import {
   deleteSavedProject,
   clearAllProjects,
 } from "./storage";
-import { ambiguityReason, subtypeTag, dependencyRows } from "./hints";
-import { limited, gaps } from "./analysis";
+import {
+  EXTENDED_CATEGORIES,
+  UNIFIED_STATES,
+  ambiguityReason,
+  dependencyRows,
+  extendedCategory,
+  subtypeTag,
+  unifiedState,
+} from "./hints";
+import { limited, gaps, fromEvidence } from "./analysis";
 import { anchor, blank, finding } from "./core";
 
 describe("stableCodes and project storage", () => {
@@ -81,7 +89,7 @@ describe("stableCodes and project storage", () => {
   });
 });
 
-describe("hints and dependencies", () => {
+describe("hints, 17 categories, 7 states, Hinglish, currencies, and stress", () => {
   it("explains ambiguous wording without flagging ordinary phrasing", () => {
     expect(ambiguityReason("modern")).toMatch(/reference/i);
     expect(ambiguityReason("ASAP")).toMatch(/deadline/i);
@@ -94,12 +102,12 @@ describe("hints and dependencies", () => {
       subtypeTag(
         finding(anchor("one-page website", 0, 16), { category: "Deliverables" }),
       ),
-    ).toBe("Pages & screens");
+    ).toBe("Pages and screens");
     expect(
       subtypeTag(
         finding(anchor("Integrate Razorpay", 0, 18), { category: "Features" }),
       ),
-    ).toBe("Integration");
+    ).toBe("Integrations");
     expect(
       subtypeTag(
         finding(anchor("Budget ₹30,000", 0, 14), { category: "Commercial" }),
@@ -121,5 +129,96 @@ describe("hints and dependencies", () => {
       items: limited("No login required. All visitors must sign in."),
     });
     expect(clash.some((d) => d.kind === "verified")).toBe(true);
+  });
+
+  it("covers all 17 extended categories and all 7 unified states", () => {
+    expect(EXTENDED_CATEGORIES).toHaveLength(17);
+    expect(UNIFIED_STATES).toHaveLength(7);
+    expect(
+      extendedCategory(
+        finding(anchor("Two rounds of feedback included.", 0, 32), {
+          category: "Deliverables",
+        }),
+      ),
+    ).toBe("Revision policy");
+    expect(
+      extendedCategory(
+        finding(anchor("6 months maintenance and SLA support.", 0, 37), {
+          category: "Deliverables",
+        }),
+      ),
+    ).toBe("Maintenance expectations");
+    expect(
+      extendedCategory(
+        finding(anchor("No online payments.", 0, 19), {
+          polarity: "exclude",
+          category: "Features",
+        }),
+      ),
+    ).toBe("Explicit exclusions");
+    expect(unifiedState(finding(undefined, { status: "missing" }))).toBe(
+      "missing",
+    );
+    expect(
+      unifiedState(
+        finding(anchor("No login.", 0, 9), { conflict_group: "login" }),
+      ),
+    ).toBe("conflict");
+    expect(
+      unifiedState(
+        finding(anchor("Add analytics.", 0, 14), {
+          provenance: "builder",
+          status: "confirmed",
+        }),
+      ),
+    ).toBe("assumption");
+    expect(
+      unifiedState(
+        finding(anchor("No ads.", 0, 7), {
+          polarity: "exclude",
+          status: "confirmed",
+        }),
+      ),
+    ).toBe("excluded");
+    expect(
+      unifiedState(
+        finding(anchor("Custom edit.", 0, 12), {
+          edited_by_user: true,
+          status: "confirmed",
+        }),
+      ),
+    ).toBe("needs_review");
+  });
+
+  it("handles Hinglish mixed text, multiple currencies, ISO dates, and long briefs", () => {
+    const hinglish =
+      "Mujhe modern website chahiye jaldi. Online payments abhi nahi chahiye. Shayad reminders baad mein add karenge.";
+    const hRows = limited(hinglish);
+    expect(hRows.some((r) => r.polarity === "exclude")).toBe(true);
+    expect(hRows.some((r) => r.status === "unclear")).toBe(true);
+
+    for (const [txt, qty] of [
+      ["Budget is EUR 2,500.", "2,500"],
+      ["Budget is GBP 1,200.", "1,200"],
+      ["Budget is Rs. 45,000.", "45,000"],
+      ["Budget is $750.", "750"],
+    ]) {
+      expect(fromEvidence(anchor(txt, 0, txt.length, "r")).quantity).toBe(qty);
+    }
+
+    const iso = "Delivery by 2027-03-15.";
+    expect(fromEvidence(anchor(iso, 0, iso.length, "d")).dates).toEqual([
+      "2027-03-15",
+    ]);
+
+    const longBrief = Array.from(
+      { length: 200 },
+      (_, i) => `Build feature module ${i} for the client portal.`,
+    ).join(" ");
+    expect(longBrief.length).toBeGreaterThan(8000);
+    const start = performance.now();
+    const res = limited(longBrief);
+    expect(res.length).toBeGreaterThan(100);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 });
