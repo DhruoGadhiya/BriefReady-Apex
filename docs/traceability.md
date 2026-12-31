@@ -9,7 +9,7 @@
 | Resolve conflicts and missing decisions | analysis.test.ts, reply browser test | Explicit selected answers preserve unrelated questions | Semantic contradictions can escape detection |
 | Hand off an editable brief, checklist and questions | Outputs.tsx, manual.spec.ts | Approval gate and line overrides protect edits | Manual text may still introduce errors |
 | Run without AI | manual.spec.ts | Local rules added as a separate opt-in mode | Limited vocabulary |
-| Release and collect feedback | testing.md, deployment.md, eval/ | Separate browser-only release and full service config | Hosted API and user study depend on external access |
+| Release and collect feedback | testing.md, [release checks](release-checks.md), eval/ | Separate browser-only release and full service config | Hosted API and user study depend on external access |
 | Check edits before copying | Deferred | Round 3 Promise Checker | No automatic checking in Round 2 |
 | Slide 6 mismatch banner | Omitted | Independent comparison belongs to Round 3 | No independent expectations recorded |
 

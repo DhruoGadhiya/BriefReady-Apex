@@ -19,7 +19,7 @@ Eight applicable public browser tests passed across runs. Seven passed together 
 
 The GitHub repository metadata returned public and anonymous access to the actual verification source succeeded. A clean browser used the deployed GitHub Pages website with an unfamiliar lighthouse museum brief, selected local rules, approved findings, edited the first deliverable, verified Copy all, followed the source link, reordered questions and checked the client message clipboard. No page errors or failed requests occurred in that scenario.
 
-The Gemini client is implemented. No key was available. Provider calls and error responses in the tests were mocked. No production FastAPI origin, cloud health URL, cold-start evidence, live model output, genuine feedback or anonymous Drive PDF link is available. See deployment.md for the remaining checks.
+The Gemini client is implemented. No key was available. Provider calls and error responses in the tests were mocked. No production FastAPI origin, cloud health URL, cold-start evidence, live model output, genuine feedback or anonymous Drive PDF link is available. See [release checks](release-checks.md) for the remaining checks.
 
 Microsoft Edge verified the login conflict was P0, the mobile checklist and question clipboards, refresh, and manual review with Ctrl+A followed by Tab and Enter. The selected range was 0 through 12 for the full test phrase. No page errors or failed requests occurred. A prior Ctrl+Shift+End attempt in headless Chromium left an empty selection. Use Ctrl+A for the whole phrase. Arrow-key selection can vary by browser.
 

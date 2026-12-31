@@ -6,7 +6,7 @@ Freelancers can paste a project request, inspect the wording behind each require
 
 Try the salon example. Approve verified items, open Clarifications and paste the [sample reply](docs/judge-demo.md). Inspect all three suggestions before approving. Check Scope Review, then copy or download your Final Brief before refreshing.
 
-[Publish the AI service](MANUAL_DEPLOYMENT_GUIDE.md) · [Test evidence](docs/production-verification.md) · [Research](docs/competitive-analysis.md) · [Round 1 comparison](docs/round1-comparison.md) · [Submission answers](ROUND2_SUBMISSION.md)
+[Render setup](#render-setup) · [Test evidence](docs/production-verification.md) · [Research](docs/competitive-analysis.md) · [Round 1 comparison](docs/round1-comparison.md) · [Submission answers](ROUND2_SUBMISSION.md)
 
 ![Evidence, approved findings and draft output in the public workspace](docs/screens/workspace.png)
 
@@ -42,6 +42,12 @@ npm run dev -- --host 127.0.0.1
 
 Open [the workspace](http://127.0.0.1:5173/) and [API health](http://127.0.0.1:8000/api/health). Vite proxies /api to port 8000. If the server is missing, use local rules or manual review. If masking misses a value, highlight the phrase and choose Mask selection. If the browser refuses clipboard access, copy from the selected text dialog.
 
+## Render setup
+
+Use [render.yaml](render.yaml) to build the frontend and serve it with FastAPI. Set `GEMINI_API_KEY` in the Render environment. For opt-in failover, add `GROQ_API_KEY` there as well. Keep both keys out of Git and browser variables. Use `SERVE_FRONTEND=true` for a combined build.
+
+After a deployment, compare the release in [API health](https://briefready-apex.onrender.com/api/health) with the GitHub commit. Run a fictional sample through Analyse and check its evidence. The health endpoint reports configuration, so it cannot establish provider availability on its own.
+
 ## Checks
 
 Run `.venv\Scripts\python.exe -m pytest backend -q` and `.venv\Scripts\ruff.exe check backend` from the root. On Linux substitute .venv/bin/python and .venv/bin/ruff. In frontend run `npm run check`, `npm run lint`, `npm test`, `npm run build`, `npx playwright install chromium` and `npm run e2e`. On Windows use npm.cmd and npx.cmd if PowerShell blocks scripts. Set SITE to the complete deployed URL with a trailing slash for the anonymous browser suite.
@@ -49,7 +55,6 @@ Run `.venv\Scripts\python.exe -m pytest backend -q` and `.venv\Scripts\ruff.exe 
 ## Engineering and release notes
 
 - [Architecture, API and privacy](docs/architecture.md) and [shared example](contracts/audit.json)
-- [Deployment, environment and release checklist](docs/deployment.md)
 - [Test and production evidence](docs/testing.md) and [evaluation kit](eval/README.md)
 - [Round 1 traceability](docs/traceability.md) and [design research](docs/design-references.md)
 - [Judge walkthrough](docs/judge-demo.md) and [submission draft and roadmap](ROUND2_SUBMISSION.md)
@@ -58,4 +63,4 @@ Run `.venv\Scripts\python.exe -m pytest backend -q` and `.venv\Scripts\ruff.exe 
 The team has not selected a project licence. No licence grant is implied for original code.
 
 
-See [release candidate checks](docs/release-checks.md) for the local comparison workflow, verification boundaries and human study protocol.
+See [release candidate checks](docs/release-checks.md) for the comparison workflow, verification boundaries and human study protocol.

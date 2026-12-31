@@ -1,6 +1,6 @@
 # Reliability and comparison review
 
-This branch starts from 6e6e2961. The public site remains on the original build until a separate release. Changes here supersede earlier notes that all three innovations are deferred.
+These changes build on 6e6e2961. Check the live health endpoint to identify the deployed commit. Changes here supersede earlier notes that all three innovations are deferred.
 
 ## Try it locally
 

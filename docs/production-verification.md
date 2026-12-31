@@ -16,4 +16,4 @@ Run from the repository root with Edge installed after npm ci in frontend.
 
 [Before](screens/before.png) · [After](screens/after.png) · [Review](screens/workspace.png) · [Reply](screens/reply.png) · [Scope](screens/scope.png) · [Mobile](screens/mobile.png)
 
-Prior baseline note: the screenshots and Edge walkthrough above captured the browser-only GitHub Pages edition (`cf6fb2c`). Independent human accuracy studies, Google Drive viewer link and local PowerPoint updates remain open. See the [release guide](../MANUAL_DEPLOYMENT_GUIDE.md) and [testing notes](testing.md).
+Prior baseline note: the screenshots and Edge walkthrough above captured the browser-only GitHub Pages edition (`cf6fb2c`). Independent human accuracy studies, Google Drive viewer link and local PowerPoint updates remain open. See the [Render setup](../README.md#render-setup) and [testing notes](testing.md).
