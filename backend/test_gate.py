@@ -12,6 +12,14 @@ def req(text):
     return Audit(request_id="a", source_id="original", source_revision=1, text=text)
 
 
+def test_render_model_migration(monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "abc")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
+    assert main.deployment_model() == "gemini-3.5-flash-lite"
+    monkeypatch.setenv("GEMINI_MODEL", "custom")
+    assert main.deployment_model() == "custom"
+
+
 @pytest.mark.parametrize("status", [200, 503, 403, 429])
 def test_interaction_transport(client, monkeypatch, status):
     calls = []

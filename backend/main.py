@@ -18,7 +18,18 @@ from pydantic import ValidationError
 
 load_dotenv(Path(__file__).with_name(".env"))
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+
+
+def deployment_model():
+    default = "gemini-3.5-flash-lite"
+    configured = os.getenv("GEMINI_MODEL", "").strip()
+    # Older Render services retained the original Blueprint setting.
+    if os.getenv("RENDER_GIT_COMMIT") and configured == "gemini-3.8-flash":
+        return default
+    return configured or default
+
+
+MODEL = deployment_model()
 ORIGINS = os.getenv(
     "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")

@@ -14,7 +14,7 @@ An origin is scheme plus host and optional port. An endpoint is one path such as
 
 1. As an eligible adult open [Google AI Studio](https://aistudio.google.com/), sign in with Google and review [terms](https://aistudio.google.com/docs/terms). Use fictional text. Google may review unpaid traffic. Never send confidential requests.
 2. Open Dashboard → Projects. Choose a dedicated free project or use Create project in the key dialog. To use an existing Cloud project choose Import projects, find it by name and import it. Do not link billing. Confirm the intended account and project.
-3. Check Dashboard → Usage / Rate limits for quota on **gemini-3.8-flash**. Check [model and pricing](https://aistudio.google.com/docs/models/gemini-3.8-flash) and [limits](https://aistudio.google.com/docs/rate-limits). Check requests and tokens per minute and daily limits for this project. Availability varies. If verification is required follow Google's free verification process. If a paid tier is required stop and use local review.
+3. Check Dashboard → Usage / Rate limits for quota on **gemini-3.5-flash-lite**. Check [model and pricing](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) and [limits](https://aistudio.google.com/docs/rate-limits). Check requests and tokens per minute and daily limits for this project. Availability varies. If verification is required follow Google's free verification process. If a paid tier is required stop and use local review.
 4. Open [API keys](https://aistudio.google.com/api-keys), choose Create API key, select the project and create. Copy once directly into the Render secret field in step 2. Never put it in chat, Git, screenshots or Vercel. See [official instructions](https://aistudio.google.com/docs/api-key). Rotate any exposed key in AI Studio and update Render.
 5. Keep the model ID unchanged unless Google removes access. If changing it, verify a Flash model with free quota, Interactions API and [structured JSON](https://aistudio.google.com/docs/structured-output), update GEMINI_MODEL on Render, save and redeploy. One successful analysis is the compatibility check.
 
@@ -44,7 +44,7 @@ Only if the Blueprint did not create a service, choose **New + → Web Service �
 |RENDER_EXTERNAL_URL|Host supplied|Server adds exact same origin to CORS. Test POST.|Automatic|
 |SERVE_FRONTEND on Render|true|Mounts frontend/dist at /. Open R.|Yes for A|
 |GEMINI_API_KEY on Render|Private AI Studio value|Only secret. Test real analysis.|Yes for AI|
-|GEMINI_MODEL on Render|gemini-3.8-flash|Check model in response.|Default|
+|GEMINI_MODEL on Render|gemini-3.5-flash-lite|Check model in response.|Default|
 |ALLOWED_ORIGINS on Render|https://dhruogadhiya.github.io|For B append comma then V. Verify POST from browser.|For other origins|
 |CLIENT_RPM and GLOBAL_RPM on Render|5 and 24 respectively|Per-process minute caps. Excess yields 429.|Defaults|
 |TRUSTED_PROXY_HOPS on Render|1 behind a verified single proxy, 0 directly|Check trusted ingress appends client IP. Never trust arbitrary forwarded headers.|Optional|
