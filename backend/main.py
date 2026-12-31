@@ -73,11 +73,17 @@ Return one record per meaningful clause including exclusions, conditional and te
 
 
 async def extract(text):
+    # Keep field length constraints in the local gate. Some Gemini models
+    # reject JSON Schema string constraints before generation starts.
+    schema = Candidate.model_json_schema()
+    for field in schema["properties"].values():
+        field.pop("minLength", None)
+        field.pop("maxLength", None)
     options = types.HttpOptions(
         timeout=30000, retry_options=types.HttpRetryOptions(attempts=1)
     )
     async with genai.Client(
-        api_key=os.environ["GEMINI_API_KEY"], http_options=options
+        api_key=os.environ["GEMINI_API_KEY"].strip(), http_options=options
     ).aio as client:
         result = await client.interactions.create(
             model=MODEL,
@@ -88,7 +94,7 @@ async def extract(text):
             response_format={
                 "type": "text",
                 "mime_type": "application/json",
-                "schema": {"type": "array", "items": Candidate.model_json_schema()},
+                "schema": {"type": "array", "items": schema},
             },
         )
         payload = (result.output_text or "").strip()
@@ -140,11 +146,43 @@ async def analyse(request: Request):
             or getattr(exc, "status_code", None) == 429
         ):
             return problem("quota", "Gemini quota reached. Please try later.", 429)
-        if getattr(exc, "status_code", None) in (401, 403, 404):
+        status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        if status == 400:
+            detail = str(exc).lower()
+            if "api_key_invalid" in detail or "api key" in detail:
+                return problem(
+                    "provider_access",
+                    "Gemini rejected the server API key. Check the key in Render.",
+                    502,
+                )
+            if "location" in detail or "region" in detail:
+                return problem(
+                    "provider_access",
+                    "Gemini is unavailable in the deployment region.",
+                    502,
+                )
+            if "billing" in detail or "verification" in detail:
+                return problem(
+                    "provider_access",
+                    "Check project verification and free-tier eligibility in AI Studio.",
+                    502,
+                )
+            return problem(
+                "provider_request",
+                "Gemini rejected the analysis request. Check the model and request format.",
+                502,
+            )
+        if status in (401, 403, 404):
             return problem(
                 "provider_access",
                 "Check server credentials and model availability.",
                 502,
+            )
+        if status in (500, 502, 503, 504) or type(exc).__name__ == "APIConnectionError":
+            return problem(
+                "provider_unavailable",
+                "Gemini is temporarily unavailable. Try again later.",
+                503,
             )
         return problem("internal", "Analysis service unavailable.", 500)
 
