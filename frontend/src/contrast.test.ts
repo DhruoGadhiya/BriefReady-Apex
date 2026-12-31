@@ -13,16 +13,19 @@ function luminance(hex: string) {
 }
 it("checks foreground, highlights, controls and focus contrast", () => {
   for (const [a, b, min] of [
-    ["1b365d", "ffffff", 4.5],
-    ["12553e", "d9f3e8", 4.5],
-    ["6b4700", "fff1c7", 4.5],
-    ["922127", "fdecec", 4.5],
-    ["101820", "bcead9", 4.5],
-    ["101820", "f5cc66", 4.5],
-    ["4a5a73", "f3f6fa", 4.5],
-    ["6c83a2", "ffffff", 3],
-    ["1d4ed8", "eaf0f8", 3],
-    ["f5cc66", "1b365d", 3],
+    ["0f172a", "ffffff", 4.5],
+    ["065f46", "ecfdf5", 4.5],
+    ["92400e", "fffbeb", 4.5],
+    ["9f1239", "fff1f2", 4.5],
+    ["5b21b6", "f5f3ff", 4.5],
+    ["4338ca", "eef2ff", 4.5],
+    ["0f172a", "d1fae5", 4.5],
+    ["0f172a", "fde68a", 4.5],
+    ["475569", "f8fafc", 4.5],
+    ["ffffff", "2563eb", 4.5],
+    ["64748b", "ffffff", 3],
+    ["2563eb", "eff6ff", 3],
+    ["f59e0b", "0f172a", 3],
   ] as const) {
     const l = [luminance(a), luminance(b)].sort((a, b) => a - b);
     expect((l[1] + 0.05) / (l[0] + 0.05)).toBeGreaterThanOrEqual(min);

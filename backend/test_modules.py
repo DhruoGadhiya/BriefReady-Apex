@@ -137,3 +137,11 @@ def test_long_document_verification_is_fast():
     elapsed = time.monotonic() - start
     assert len(res.records) == 2
     assert elapsed < 1.0
+
+
+def test_p95_metric_uses_upper_rank_for_small_samples():
+    logging_utils.reset_metrics()
+    logging_utils.record_metric(True, 1000.0, "gemini-3.5-flash-lite")
+    logging_utils.record_metric(True, 4000.0, "gemini-3.5-flash-lite")
+    snap = logging_utils.snapshot_metrics()
+    assert snap["p95_latency_ms"] == 4000.0

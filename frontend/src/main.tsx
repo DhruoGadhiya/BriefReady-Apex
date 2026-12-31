@@ -45,7 +45,8 @@ function App() {
     [initial, snapshot] = useState<Finding[]>([]),
     [first, remember] = useState(""),
     [width, resize] = useState(31),
-    [hide, collapse] = useState(false);
+    [hide, collapse] = useState(false),
+    [expert, setExpert] = useState(false);
   const [projects, setProjects] = useState<SavedProject[]>(() =>
       loadProjects(),
     ),
@@ -714,6 +715,20 @@ function App() {
                 </button>
               </div>
             )}
+            <div className="modeToggle" role="group" aria-label="Review detail level">
+              <button
+                aria-pressed={!expert}
+                onClick={() => setExpert(false)}
+              >
+                Guided
+              </button>
+              <button
+                aria-pressed={expert}
+                onClick={() => setExpert(true)}
+              >
+                Expert
+              </button>
+            </div>
             <span className="grow" />
             <button onClick={() => edit(true)}>Reanalyse</button>
           </div>
@@ -781,10 +796,10 @@ function App() {
               />
             )}
             <Tabs.Content value="Review" forceMount className="pane review">
-              <ReviewPane actions={actions} />
+              <ReviewPane actions={actions} expert={expert} />
             </Tabs.Content>
             <Tabs.Content value="Output" forceMount className="pane output">
-              <Inspector {...actions} openPage={route} />
+              <Inspector {...actions} openPage={route} expert={expert} />
               <Outputs {...actions} />
             </Tabs.Content>
           </Tabs.Root>

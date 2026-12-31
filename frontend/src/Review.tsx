@@ -351,7 +351,13 @@ function Reply({ f, state, change }: { f: Finding } & Actions) {
     </details>
   );
 }
-export function ReviewPane({ actions }: { actions: Props }) {
+export function ReviewPane({
+  actions,
+  expert = false,
+}: {
+  actions: Props;
+  expert?: boolean;
+}) {
   const { state, change, selected, jump, setFix } = actions;
   const [proposal, set] = useState(""),
     [kind, setKind] = useState<"missing" | "confirmed">("missing");
@@ -536,9 +542,11 @@ export function ReviewPane({ actions }: { actions: Props }) {
                 ) : (
                   <Badge status={f.status} />
                 )}
-                <span className="reqId">{reqCode(state.codes, f.id)}</span>
+                {expert && (
+                  <span className="reqId">{reqCode(state.codes, f.id)}</span>
+                )}
                 {f.category}
-                {subtypeTag(f) && (
+                {expert && subtypeTag(f) && (
                   <span className="subTag">{subtypeTag(f)}</span>
                 )}
                 {uState === "excluded" && (
@@ -549,6 +557,24 @@ export function ReviewPane({ actions }: { actions: Props }) {
                 )}
                 {uState === "needs_review" && (
                   <span className="statePill needs_review">Needs review</span>
+                )}
+                {expert && (
+                  <span
+                    className={
+                      "confPill " +
+                      (f.edited_by_user ? "edited" : f.evidence_state)
+                    }
+                  >
+                    {f.edited_by_user
+                      ? "Unverified edit"
+                      : f.evidence_state === "exact"
+                        ? "Exact quote"
+                        : f.evidence_state === "ambiguous"
+                          ? "Ambiguous match"
+                          : f.evidence_state === "stale"
+                            ? "Stale evidence"
+                            : "No quote"}
+                  </span>
                 )}
               </span>
               <strong>{f.statement}</strong>

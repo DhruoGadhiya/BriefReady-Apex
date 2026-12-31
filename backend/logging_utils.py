@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import time
 from collections import deque
 
@@ -54,7 +55,7 @@ def record_metric(ok: bool, latency_ms: float, model: str = "") -> None:
 def snapshot_metrics() -> dict:
     samples = sorted(_LATENCIES)
     avg = round(sum(samples) / len(samples), 1) if samples else 0.0
-    p95_idx = max(0, int(len(samples) * 0.95) - 1) if samples else 0
+    p95_idx = max(0, math.ceil(len(samples) * 0.95) - 1) if samples else 0
     p95 = round(samples[p95_idx], 1) if samples else 0.0
     return {
         "uptime_s": int(time.monotonic() - _STARTED),

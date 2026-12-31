@@ -26,7 +26,12 @@ export function Inspector({
   change,
   jump,
   openPage,
-}: Actions & { selected: string; openPage?: (p: string) => void }) {
+  expert = false,
+}: Actions & {
+  selected: string;
+  openPage?: (p: string) => void;
+  expert?: boolean;
+}) {
   const rows = live(state);
   const row = rows.find((f) => f.id === selected);
   const qs = questions(state);
@@ -126,8 +131,40 @@ export function Inspector({
         </button>
       ))}
       <p>
-        {row.evidence_state} evidence · {row.approval}
+        <span
+          className={
+            "confPill " + (row.edited_by_user ? "edited" : row.evidence_state)
+          }
+        >
+          {row.edited_by_user
+            ? "Unverified edit"
+            : row.evidence_state === "exact"
+              ? "Exact quote"
+              : row.evidence_state === "ambiguous"
+                ? "Ambiguous match"
+                : row.evidence_state === "stale"
+                  ? "Stale evidence"
+                  : "No quote"}
+        </span>{" "}
+        · {row.approval}
       </p>
+      {expert && (
+        <div className="expertMeta" aria-label="Technical metadata">
+          <span>
+            id={row.id.slice(0, 12)} · key={row.decision_key}
+          </span>
+          <span>
+            actor={row.actor} · polarity={row.polarity} · source={row.provenance}
+          </span>
+          {row.phase && <span>phase={row.phase}</span>}
+          {row.quantity && <span>quantity={row.quantity}</span>}
+          {row.evidence[0] && (
+            <span>
+              utf16={row.evidence[0].start}..{row.evidence[0].end}
+            </span>
+          )}
+        </div>
+      )}
       {q && <p>{q.label}</p>}
       {links.length > 0 && (
         <details>
@@ -249,10 +286,27 @@ export function Scope({
         <pre className="printOnly">{current}</pre>
       </section>
     );
-  if (page === "Clarifications")
+  if (page === "Clarifications") {
+    const resolvedReplies = rows.filter(
+      (f) => f.provenance === "client_reply",
+    ).length;
+    const totalQuestions = qs.length + resolvedReplies;
     return (
       <section className="sheet">
         <h2>Clarifications · {qs.length} open</h2>
+        {totalQuestions > 0 && (
+          <div className="clarifyBar">
+            <strong>
+              Clarification progress: {resolvedReplies} of {totalQuestions}{" "}
+              resolved
+            </strong>
+            <progress
+              aria-label="Clarification progress"
+              value={resolvedReplies}
+              max={totalQuestions}
+            />
+          </div>
+        )}
         <p>
           Paste a reply to preview matched decisions. For other answers, open a
           finding and attach a selected phrase.
@@ -326,11 +380,17 @@ export function Scope({
         {qs.slice(0, all ? undefined : 5).map((q) => {
           const key = "q:" + q.key,
             links = related(state, q.rows[0]);
+          const impact = q.rows.length + links.length;
           return (
             <div className="decision" key={key}>
-              <strong>
-                P{q.priority} · {q.why}
-              </strong>
+              <div className="row">
+                <strong>
+                  P{q.priority} · {q.why}
+                </strong>
+                <span className="impactChip">
+                  Clears {impact} item{impact === 1 ? "" : "s"}
+                </span>
+              </div>
               <textarea
                 aria-label={"Question " + q.key}
                 rows={1}
@@ -378,6 +438,7 @@ export function Scope({
         )}
       </section>
     );
+  }
   return (
     <section className="sheet">
       <h2>Scope readiness · {score.score}%</h2>
