@@ -1,7 +1,7 @@
 # Export the editable local deck using desktop PowerPoint.
 $ErrorActionPreference="Stop"
 $dir=Join-Path (Split-Path $PSScriptRoot) 'output'
-$base=Join-Path $dir 'BriefReady_Apex_Round2'
+$base=Join-Path $dir 'BriefReady_Apex_Round2_Final'
 $slides=Join-Path (Split-Path $PSScriptRoot) 'tmp/slides'
 [void][IO.Directory]::CreateDirectory($slides)
 $powerpoint=New-Object -ComObject PowerPoint.Application

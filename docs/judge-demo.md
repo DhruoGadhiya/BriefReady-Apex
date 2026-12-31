@@ -1,11 +1,15 @@
 # Two-minute walkthrough
 
-**0:00–0:20** Paste “Design a one-page website for a pottery studio with workshop booking ASAP. We supply photos. No online payments at launch. Maybe add reminders later.” Choose local rules. Explain the visible mode.
+**0:00–0:20** Open the [public app](https://dhruogadhiya.github.io/BriefReady-Apex/). Choose Salon website and limited review. “This demo runs local rules. You can paste your own request without signing in.”
 
-**0:20–0:45** Select the booking highlight. Follow its evidence in both directions. Show why ASAP is unclear and booking approval is missing. Approve verified items. Check that the client supplies photos and that payments stay excluded. Reminders are still open.
+**0:20–0:45** Select online booking. Show the linked words and approve verified items. “ASAP gives us no date. Booking could mean instant confirmation or a staff queue. We need that decision before estimating.”
 
-**0:45–1:10** Find the first question. Open Booking approval, attach “Staff should approve requests.” Select the answer and approve it. Other decisions stay open. Undo and repeat if useful.
+**0:45–1:10** Open Clarifications. Paste the following fictional reply.
 
-**1:10–1:35** Edit a checklist line and copy it. Paste into a blank editor to compare the exact wording. Show the separate client message. Manual edits need a final human check.
+> Salon staff will approve bookings manually. The budget is ₹30,000. Launch is required by 15 March 2027.
 
-**1:35–2:00** Clear the session. Paste “No login required. All visitors must sign in.” Show both statements and the P0 question. Switch to manual review and select a phrase to demonstrate the offline path.
+Check the three proposed matches. Approve all three. “I can reject a match before it changes the brief.”
+
+**1:10–1:35** Open Scope Review. “We went from 39% to 61% specified. The booking blocker cleared. Launch payments remain excluded. The percentage tracks reviewed scope and cannot predict project success.”
+
+**1:35–2:00** Open Final Brief. Check the deadline, budget and remaining questions. Edit and copy or download Markdown. “I’ll review any manual changes before sending this to the client. Refreshing clears the session.”

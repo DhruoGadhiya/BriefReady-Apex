@@ -4,7 +4,11 @@
 
 Freelancers can paste a project request, inspect the wording behind each requirement, approve scope and copy a brief, checklist or clarification message. No account is required. The Pages release runs **local rules and manual review**. The FastAPI service supports optional Gemini extraction when deployed with a server key.
 
-Try the salon example. Choose local rules, select the booking highlight and approve verified items. Check that launch payments are excluded. Open the booking approval decision, attach a selected phrase from a reply and review the resulting checklist. Copy before refreshing. The application forgets the session on refresh.
+Try the salon example. Approve verified items, open Clarifications and paste the [sample reply](docs/judge-demo.md). Inspect all three suggestions before approving. Check Scope Review, then copy or download your Final Brief before refreshing.
+
+[Publish the AI service](MANUAL_DEPLOYMENT_GUIDE.md) · [Test evidence](docs/production-verification.md) · [Research](docs/competitive-analysis.md) · [Round 1 comparison](docs/round1-comparison.md) · [Submission answers](ROUND2_SUBMISSION.md)
+
+![Evidence, approved findings and draft output in the public workspace](docs/screens/workspace.png)
 
 ## Run locally
 

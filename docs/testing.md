@@ -32,3 +32,7 @@ The editable presentation and PDF each have 12 pages. Desktop PowerPoint exporte
 - Verify a second request after idle sleep.
 - Confirm actual individual work, the official development window, the team licence and any Round 1 improvement commitments before submission.
 - Edit the local PowerPoint with confirmed links, then run `./docs/export.ps1` in PowerShell from the repository root with desktop PowerPoint installed and the deck in output. The editable source and export stay out of public Git. Verify the Drive link before removing draft labels.
+
+## Updated release
+
+15 pytest tests and 18 Vitest tests passed. Ruff, ESLint and the TypeScript production build passed. The new Edge [release check](production-verification.md) passed locally and against Pages. Earlier full browser suite results above belong to the baseline. Model responses in provider tests were simulated.

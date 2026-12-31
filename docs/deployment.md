@@ -12,3 +12,5 @@ GitHub Pages uses the gh-pages branch root with a static build. Run npm ci then 
 6. Check the public repository, update the presentation with verified links, export it, upload only the PDF to Drive and select Anyone with the link, Viewer. Verify in a fresh signed-out context. Put the verified link in both submission files. Leave form submission to Team Apex.
 
 Troubleshooting: missing configuration returns 503. Wrong origins produce 403 or a browser CORS error. Service quota or local rate limits produce 429. Wait before retrying. For a cold start use manual review while the server wakes. Do not install a keep-alive job.
+
+Use the [step-by-step deployment guide](../MANUAL_DEPLOYMENT_GUIDE.md) for the current release and [production checks](production-verification.md) for verified coverage.

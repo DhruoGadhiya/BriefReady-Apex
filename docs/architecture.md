@@ -15,3 +15,11 @@ The browser limits input to 12,000 UTF-16 units and the server accepts at most 1
 Google’s [terms](https://aistudio.google.com/docs/terms) require adult API users and allow review and product improvement for unpaid usage. Confirm eligibility, local availability and billing status before enabling AI. Use fictional inputs. Review manually for confidential text. Masking is imperfect, especially for names, unusual currency formats and local identifiers. The browser restores values for review and copy. Clearing the session cannot retract prior sends or clear external clipboards. The static build has no AI endpoint.
 
 English heuristics can miss paraphrases, unusual punctuation, multilingual text, implicit conditions and cross-sentence dependencies. Conditional cases require judgement. Manual edits are unchecked. Exact matching is evidence of wording, never a semantic guarantee.
+
+## Reviewing scope
+
+Input → local rules or masked FastAPI request → evidence verification → reviewer approval → clarification preview → Scope Review → Final Brief.
+
+The browser keeps review state in memory. Review.tsx handles search, sorting and source links. ScopeViews.tsx renders the review and output screens. scope.ts calculates a weighted average of verified fractions over represented groups only. Objective and functionality each weigh 20, commercial timing and acceptance each weigh 15, ownership, exclusions and conflicts each weigh 10. A finding can contribute to several groups. Missing evidence can make this heuristic optimistic. Blockers are displayed separately.
+
+Reply proposals use sentence and keyword matches. Conflicts require manual handling. Preview each link before approval. Exported edits are human-authored and need an independent read. Python handles fenced JSON, candidate validation, repeated spans, amounts such as 50k, relative dates and restrictive wording. The model path remains unverified with real credentials.

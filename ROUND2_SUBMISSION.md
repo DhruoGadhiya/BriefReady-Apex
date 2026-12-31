@@ -14,6 +14,9 @@ Pending a verified Google Drive viewer link.
 
 ## Completed features (one per line, publicly verified only)
 
+Preview three client answers together and approve their evidence links.
+Track blockers and review exclusions in Scope Review.
+Edit and download a complete Markdown brief.
 Analyse a fresh client request using local rules without logging in.
 Select source phrases for manual review without calling a model.
 Approve verified requirements before copying the checklist.
@@ -30,7 +33,7 @@ React 19.3.1 and TypeScript 6.0.3 power the editor. Vite 8.4.6 builds the site w
 
 ## Changes since Round 1
 
-We added a separate local rules mode so people can use the application during service failures. Manual selection, explicit approval and editable output lines keep users in control of each commitment. A partial model response retains valid records and pauses gap detection. GitHub Pages hosts the browser edition while full service credentials remain unavailable. The comparison banner and automatic edit checking remain Round 3 work.
+We added a scope breakdown, an exclusion register and a reply preview. In the public salon test, three answers moved the score from 39% to 61% while launch payments stayed excluded. We added a separate local rules mode so people can use the application during service failures. Manual selection, explicit approval and editable output lines keep users in control of each commitment. A partial model response retains valid records and pauses gap detection. GitHub Pages hosts the browser edition while full service credentials remain unavailable. The comparison banner and automatic edit checking remain Round 3 work.
 
 ## Known limitations
 
